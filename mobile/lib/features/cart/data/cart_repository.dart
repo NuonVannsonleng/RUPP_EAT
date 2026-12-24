@@ -7,7 +7,7 @@ class CartRepository {
 
   Cart _cart(Map<String, dynamic> res) => Cart.fromJson((res['data'] as Map).cast());
 
-  Future<Cart> get({String fulfillment = 'delivery'}) async => _cart(await _api.get('/cart', query: {'fulfillment_method': fulfillment}));
+  Future<Cart> get() async => _cart(await _api.get('/cart'));
 
   Future<Cart> add(String productId, int quantity, {String? note, bool replace = false}) async =>
       _cart(await _api.post('/cart/items', data: {'product_id': productId, 'quantity': quantity, 'note': note, 'replace': replace}));

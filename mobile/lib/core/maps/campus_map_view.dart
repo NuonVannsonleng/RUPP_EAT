@@ -8,37 +8,15 @@ import 'campus_map_data.dart';
 
 /// A pin on a campus map.
 class CampusPin {
-  const CampusPin({required this.id, required this.position, required this.title, this.subtitle, this.kind = PinKind.store, this.onTap});
+  const CampusPin({required this.id, required this.position, required this.title, this.subtitle, this.onTap});
   final String id;
   final LatLng position;
   final String title;
   final String? subtitle;
-  final PinKind kind;
   final VoidCallback? onTap;
 }
 
-enum PinKind { store, destination, driver, me }
-
-extension on PinKind {
-  double get hue => switch (this) {
-        PinKind.store => BitmapDescriptor.hueOrange,
-        PinKind.destination => BitmapDescriptor.hueGreen,
-        PinKind.driver => BitmapDescriptor.hueAzure,
-        PinKind.me => BitmapDescriptor.hueViolet,
-      };
-  Color get color => switch (this) {
-        PinKind.store => const Color(0xFFE08A00),
-        PinKind.destination => AppColors.accent,
-        PinKind.driver => const Color(0xFF1565C0),
-        PinKind.me => const Color(0xFF6A1B9A),
-      };
-  IconData get icon => switch (this) {
-        PinKind.store => Icons.storefront_rounded,
-        PinKind.destination => Icons.meeting_room_rounded,
-        PinKind.driver => Icons.delivery_dining_rounded,
-        PinKind.me => Icons.my_location_rounded,
-      };
-}
+const _pinColor = Color(0xFFE08A00);
 
 /// Google Map locked to RUPP Campus I: camera bounds = campus outline, zoom 16–20,
 /// with the real building footprints drawn on top. Falls back to a drawn campus
@@ -48,23 +26,13 @@ class CampusMapView extends StatefulWidget {
     super.key,
     required this.campus,
     this.pins = const [],
-    this.route = const [],
-    this.selectedBuildingId,
     this.highlightBuildingIds = const {},
-    this.onBuildingTap,
-    this.showMyLocation = false,
-    this.fitPins = false,
     this.compact = false,
   });
 
   final CampusMap campus;
   final List<CampusPin> pins;
-  final List<LatLng> route;
-  final String? selectedBuildingId;
   final Set<String> highlightBuildingIds;
-  final ValueChanged<CampusBuilding>? onBuildingTap;
-  final bool showMyLocation;
-  final bool fitPins;
   final bool compact;
 
   @override
@@ -83,27 +51,9 @@ class CampusMapViewState extends State<CampusMapView> {
     });
   }
 
-  @override
-  void didUpdateWidget(covariant CampusMapView old) {
-    super.didUpdateWidget(old);
-    if (widget.fitPins && old.pins.length != widget.pins.length) _fit();
-  }
-
   /// Smoothly centre on a point (used by store lists under the map).
   Future<void> focus(LatLng target, {double zoom = 18.5}) async {
     await _controller?.animateCamera(CameraUpdate.newLatLngZoom(target, zoom));
-  }
-
-  void _fit() {
-    final c = _controller;
-    if (c == null) return;
-    final pts = widget.pins.map((p) => p.position).toList();
-    if (pts.length < 2) return;
-    final b = LatLngBounds(
-      southwest: LatLng(pts.map((p) => p.latitude).reduce(math.min), pts.map((p) => p.longitude).reduce(math.min)),
-      northeast: LatLng(pts.map((p) => p.latitude).reduce(math.max), pts.map((p) => p.longitude).reduce(math.max)),
-    );
-    c.animateCamera(CameraUpdate.newLatLngBounds(b, 60));
   }
 
   @override
@@ -151,15 +101,11 @@ class CampusMapViewState extends State<CampusMapView> {
           Polygon(
             polygonId: PolygonId(b.id),
             points: b.polygon,
-            consumeTapEvents: widget.onBuildingTap != null,
-            onTap: widget.onBuildingTap == null ? null : () => widget.onBuildingTap!(b),
-            strokeWidth: b.id == widget.selectedBuildingId ? 3 : 1,
-            strokeColor: b.id == widget.selectedBuildingId ? AppColors.gold : AppColors.primary,
-            fillColor: b.id == widget.selectedBuildingId
-                ? AppColors.gold.withValues(alpha: 0.55)
-                : widget.highlightBuildingIds.contains(b.id)
-                    ? AppColors.accent.withValues(alpha: 0.35)
-                    : AppColors.primary.withValues(alpha: 0.16),
+            strokeWidth: 1,
+            strokeColor: AppColors.primary,
+            fillColor: widget.highlightBuildingIds.contains(b.id)
+                ? AppColors.accent.withValues(alpha: 0.35)
+                : AppColors.primary.withValues(alpha: 0.16),
             zIndex: 1,
           ),
     };
@@ -168,44 +114,28 @@ class CampusMapViewState extends State<CampusMapView> {
         Marker(
           markerId: MarkerId(p.id),
           position: p.position,
-          icon: BitmapDescriptor.defaultMarkerWithHue(p.kind.hue),
+          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange),
           infoWindow: InfoWindow(title: p.title, snippet: p.subtitle, onTap: p.onTap),
-          zIndexInt: p.kind == PinKind.driver ? 3 : 2,
+          zIndexInt: 2,
         ),
     };
-    final polylines = <Polyline>{
-      if (widget.route.length >= 2)
-        Polyline(
-          polylineId: const PolylineId('route'),
-          points: widget.route,
-          color: AppColors.primary,
-          width: 5,
-          patterns: [PatternItem.dash(18), PatternItem.gap(10)],
-        ),
-    };
-
     return GoogleMap(
       initialCameraPosition: CameraPosition(target: campus.center, zoom: widget.compact ? 16.6 : 17.2),
       cameraTargetBounds: CameraTargetBounds(campus.paddedBounds),
       minMaxZoomPreference: const MinMaxZoomPreference(16, 20.5),
       polygons: polygons,
       markers: markers,
-      polylines: polylines,
-      myLocationEnabled: widget.showMyLocation,
-      myLocationButtonEnabled: widget.showMyLocation && !widget.compact,
+      myLocationButtonEnabled: false,
       mapToolbarEnabled: false,
       zoomControlsEnabled: !widget.compact,
       buildingsEnabled: false,
-      onMapCreated: (c) {
-        _controller = c;
-        if (widget.fitPins) Future.delayed(const Duration(milliseconds: 300), _fit);
-      },
+      onMapCreated: (c) => _controller = c,
     );
   }
 }
 
 /// Drawn campus plan used when Google Maps has no API key: same real coordinates
-/// (campus outline, building footprints, pins, route), tap-to-select buildings.
+/// (campus outline, building footprints, pins).
 class _FallbackCampusMap extends StatelessWidget {
   const _FallbackCampusMap({required this.view});
   final CampusMapView view;
@@ -232,18 +162,9 @@ class _FallbackCampusMap extends StatelessWidget {
     {
       return GestureDetector(
         onTapUp: (d) {
-          // Pins first, then buildings
           for (final p in view.pins.reversed) {
             if ((proj.toScreen(p.position) - d.localPosition).distance < 22) {
               _showPin(context, p);
-              return;
-            }
-          }
-          if (view.onBuildingTap == null) return;
-          final ll = proj.toLatLng(d.localPosition);
-          for (final b in view.campus.buildings) {
-            if (_inside(ll, b.polygon)) {
-              view.onBuildingTap!(b);
               return;
             }
           }
@@ -259,11 +180,11 @@ class _FallbackCampusMap extends StatelessWidget {
                   Container(
                     width: 30,
                     height: 30,
-                    decoration: BoxDecoration(color: p.kind.color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2),
+                    decoration: BoxDecoration(color: _pinColor, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2),
                         boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]),
-                    child: Icon(p.kind.icon, size: 16, color: Colors.white),
+                    child: Icon(Icons.storefront_rounded, size: 16, color: Colors.white),
                   ),
-                  Container(width: 2, height: 4, color: p.kind.color),
+                  Container(width: 2, height: 4, color: _pinColor),
                 ]),
               ),
             ),
@@ -301,22 +222,6 @@ class _Projection {
         offset.dy + (bounds.northeast.latitude - p.latitude) * scale,
       );
 
-  LatLng toLatLng(Offset o) => LatLng(
-        bounds.northeast.latitude - (o.dy - offset.dy) / scale,
-        bounds.southwest.longitude + (o.dx - offset.dx) / (scale * _cos),
-      );
-}
-
-bool _inside(LatLng p, List<LatLng> poly) {
-  var c = false;
-  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    final a = poly[i], b = poly[j];
-    if ((a.latitude > p.latitude) != (b.latitude > p.latitude) &&
-        p.longitude < (b.longitude - a.longitude) * (p.latitude - a.latitude) / (b.latitude - a.latitude) + a.longitude) {
-      c = !c;
-    }
-  }
-  return c;
 }
 
 class _CampusPainter extends CustomPainter {
@@ -345,13 +250,12 @@ class _CampusPainter extends CustomPainter {
 
     for (final b in view.campus.buildings) {
       if (b.polygon.length < 3) continue;
-      final selected = b.id == view.selectedBuildingId;
       final hl = view.highlightBuildingIds.contains(b.id);
       final p = _path(b.polygon);
-      canvas.drawPath(p, Paint()..color = selected ? AppColors.gold : hl ? AppColors.accent.withValues(alpha: 0.55) : const Color(0xFFB9C9BE));
+      canvas.drawPath(p, Paint()..color = hl ? AppColors.accent.withValues(alpha: 0.55) : const Color(0xFFB9C9BE));
       canvas.drawPath(p, Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = selected ? 2 : 1
+        ..strokeWidth = 1
         ..color = AppColors.primary);
       if (!view.compact) {
         final tp = TextPainter(
@@ -362,34 +266,8 @@ class _CampusPainter extends CustomPainter {
         tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
       }
     }
-
-    if (view.route.length >= 2) {
-      final paint = Paint()
-        ..color = AppColors.primary
-        ..strokeWidth = 4
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-      for (var i = 0; i < view.route.length - 1; i++) {
-        final a = proj.toScreen(view.route[i]), b = proj.toScreen(view.route[i + 1]);
-        final len = (b - a).distance;
-        final dir = (b - a) / len;
-        for (double t = 0; t < len; t += 16) {
-          canvas.drawLine(a + dir * t, a + dir * math.min(t + 9, len), paint);
-        }
-      }
-    }
   }
 
   @override
   bool shouldRepaint(covariant _CampusPainter old) => true;
-}
-
-/// Straight-line distance in metres (campus distances are short; no Directions API needed).
-double metresBetween(LatLng a, LatLng b) {
-  const r = 6371000.0;
-  final dLat = (b.latitude - a.latitude) * math.pi / 180;
-  final dLng = (b.longitude - a.longitude) * math.pi / 180;
-  final h = math.pow(math.sin(dLat / 2), 2) +
-      math.cos(a.latitude * math.pi / 180) * math.cos(b.latitude * math.pi / 180) * math.pow(math.sin(dLng / 2), 2);
-  return 2 * r * math.asin(math.sqrt(h));
 }

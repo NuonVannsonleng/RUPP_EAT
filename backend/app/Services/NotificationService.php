@@ -39,12 +39,7 @@ class NotificationService
         [$type, $title, $body] = match ($order->status) {
             OrderStatus::Accepted => ['order_accepted', 'Order accepted', "$store accepted your order $no."],
             OrderStatus::Preparing => ['order_preparing', 'Preparing your food', "$store started preparing order $no."],
-            OrderStatus::Ready => $order->isPickup()
-                ? ['order_ready', 'Ready for pickup', "Order $no is ready. Show pickup code {$order->pickup_code} at $store."]
-                : ['order_ready', 'Food is ready', "Order $no is ready and waiting for a driver."],
-            OrderStatus::DriverAssigned => ['driver_assigned', 'Driver assigned', ($order->driver?->name ?? 'A driver')." will deliver order $no."],
-            OrderStatus::OnTheWay => ['order_on_the_way', 'On the way', "Your order $no has been picked up and is on the way to your classroom."],
-            OrderStatus::Delivered => ['order_completed', 'Order delivered', "Order $no was delivered. Enjoy your meal!"],
+            OrderStatus::Ready => ['order_ready', 'Ready for pickup', "Order $no is ready. Show pickup code {$order->pickup_code} at $store."],
             OrderStatus::PickedUp => ['order_completed', 'Order picked up', "Order $no was picked up. Enjoy your meal!"],
             OrderStatus::Rejected => ['order_rejected', 'Order rejected', "$store could not accept order $no".($order->cancel_reason ? ": {$order->cancel_reason}" : '.')],
             OrderStatus::Cancelled => ['order_cancelled', 'Order cancelled', "Order $no was cancelled".($order->cancel_reason ? ": {$order->cancel_reason}" : '.')],
@@ -54,13 +49,6 @@ class NotificationService
         if ($type) {
             $this->notify($order->customer_id, $type, $title, $body, $data);
         }
-    }
-
-    public function driverApproaching(Order $order): void
-    {
-        $this->notify($order->customer_id, 'driver_approaching', 'Driver approaching',
-            "Your driver is arriving at {$this->destination($order)} with order {$order->order_number}.",
-            ['order_id' => $order->id, 'order_number' => $order->order_number, 'status' => $order->status->value]);
     }
 
     public function paymentReceived(Order $order): void
@@ -79,12 +67,5 @@ class NotificationService
                 "Order {$order->order_number} (".'$'.number_format((float) $order->total, 2).') is waiting for confirmation.',
                 ['order_id' => $order->id, 'order_number' => $order->order_number]);
         }
-    }
-
-    private function destination(Order $order): string
-    {
-        $loc = $order->delivery_location ?? [];
-
-        return trim(($loc['building'] ?? '').' '.($loc['room'] ?? '')) ?: 'your location';
     }
 }

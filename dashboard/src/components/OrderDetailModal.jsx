@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { MapPin, Phone, Store, User, Bike } from 'lucide-react'
+import { Phone, Store, User } from 'lucide-react'
 import { get } from '../api/client'
 import { Modal, PageLoader, StatusBadge } from './ui'
 import { dateTime, money, time } from '../utils/format'
 
-/** Full order view: items, campus destination, people, status timeline. */
+/** Full order view: items, people, status timeline. */
 export default function OrderDetailModal({ orderId, onClose, actions }) {
   const [order, setOrder] = useState(null)
   const [error, setError] = useState('')
@@ -14,8 +14,6 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
     setOrder(null)
     get(`/orders/${orderId}`).then((r) => setOrder(r.data)).catch((e) => setError(e.message))
   }, [orderId])
-
-  const loc = order?.delivery_location
 
   return (
     <Modal open={!!orderId} onClose={onClose} size="lg" title={order ? `Order ${order.order_number}` : 'Order'}
@@ -27,7 +25,6 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
           <div className="space-y-4 md:col-span-3">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={order.status} label={order.status_label} />
-              <StatusBadge status={order.fulfillment_method === 'delivery' ? 'assigned' : 'ready'} label={order.fulfillment_method === 'delivery' ? 'Classroom delivery' : 'Self-pickup'} />
               <StatusBadge status={order.payment_status} label={`${order.payment_method_label}${order.is_test_payment ? ' (TEST)' : ''} · ${order.payment_status_label || order.payment_status}`} />
             </div>
 
@@ -43,8 +40,8 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
                 </div>
               ))}
               <div className="space-y-1 bg-canvas/60 px-4 py-3 text-sm">
-                <div className="flex justify-between"><span className="text-muted">Subtotal</span><span>{money(order.subtotal)}</span></div>
-                <div className="flex justify-between"><span className="text-muted">Delivery fee</span><span>{money(order.delivery_fee)}</span></div>
+                {/* Only orders from before the platform became pickup only */}
+                {order.total > order.subtotal && <div className="flex justify-between"><span className="text-muted">Past delivery fee</span><span>{money(order.total - order.subtotal)}</span></div>}
                 <div className="flex justify-between text-base font-extrabold"><span>Total</span><span className="text-accent-600">{money(order.total)}</span></div>
               </div>
             </div>
@@ -60,19 +57,9 @@ export default function OrderDetailModal({ orderId, onClose, actions }) {
           </div>
 
           <div className="space-y-4 md:col-span-2">
-            {order.fulfillment_method === 'delivery' && loc && (
-              <div className="rounded-xl border border-line p-4">
-                <p className="mb-2 flex items-center gap-2 text-sm font-bold"><MapPin className="h-4 w-4 text-brand-600" /> Deliver to</p>
-                <p className="text-lg font-extrabold text-brand-600">{loc.room}</p>
-                <p className="text-sm">{loc.building} · {loc.floor_label || `Floor ${loc.floor}`}</p>
-                <p className="text-xs text-muted">{loc.faculty}</p>
-                {order.delivery_instructions && <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-xs">“{order.delivery_instructions}”</p>}
-              </div>
-            )}
             <div className="space-y-2.5 rounded-xl border border-line p-4 text-sm">
               {order.customer && <Person icon={User} title={order.customer.name} sub={[order.customer.university_id, order.customer.phone].filter(Boolean).join(' · ')} />}
               {order.store && <Person icon={Store} title={order.store.name} sub={order.store.building} />}
-              {order.driver && <Person icon={Bike} title={order.driver.name} sub={order.driver.phone} />}
               {order.pickup_code && <p className="text-xs text-muted">Pickup code: <b className="text-ink">{order.pickup_code}</b></p>}
               <p className="text-xs text-muted">Placed {dateTime(order.created_at)}</p>
             </div>

@@ -33,13 +33,12 @@ class CartItem {
 }
 
 class Cart {
-  Cart({this.store, required this.items, required this.itemCount, required this.subtotal, required this.deliveryFee, required this.total, required this.canCheckout, required this.storeOpen});
+  Cart({this.store, required this.items, required this.itemCount, required this.subtotal, required this.total, required this.canCheckout, required this.storeOpen});
 
   final Store? store;
   final List<CartItem> items;
   final int itemCount;
   final double subtotal;
-  final double deliveryFee;
   final double total;
   final bool canCheckout;
   final bool storeOpen;
@@ -56,7 +55,7 @@ class Cart {
     return null;
   }
 
-  static Cart empty() => Cart(items: [], itemCount: 0, subtotal: 0, deliveryFee: 0, total: 0, canCheckout: false, storeOpen: false);
+  static Cart empty() => Cart(items: [], itemCount: 0, subtotal: 0, total: 0, canCheckout: false, storeOpen: false);
 
   factory Cart.fromJson(Map<String, dynamic> j) {
     final s = (j['summary'] as Map).cast<String, dynamic>();
@@ -65,7 +64,6 @@ class Cart {
       items: (j['items'] as List).map((e) => CartItem.fromJson((e as Map).cast())).toList(),
       itemCount: toInt(s['item_count']),
       subtotal: toDouble(s['subtotal']),
-      deliveryFee: toDouble(s['delivery_fee']),
       total: toDouble(s['total']),
       canCheckout: s['can_checkout'] == true,
       storeOpen: s['store_open'] == true,

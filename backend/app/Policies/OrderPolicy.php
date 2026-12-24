@@ -7,12 +7,11 @@ use App\Models\User;
 
 class OrderPolicy
 {
-    /** Customer who placed it, the assigned driver, the store's owner/staff, or an admin. */
+    /** Customer who placed it, the store's owner/staff, or an admin. */
     public function view(User $user, Order $order): bool
     {
         return $user->isAdmin()
             || $order->customer_id === $user->id
-            || ($order->driver_id !== null && $order->driver_id === $user->id)
             || $user->canManageStore($order->store_id);
     }
 

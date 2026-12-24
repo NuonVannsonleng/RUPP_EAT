@@ -51,7 +51,7 @@ class CatalogController extends Controller
             ->sortBy(fn ($p) => $recentIds->search($p->id))->values();
 
         $active = Order::where('customer_id', $user->id)
-            ->whereIn('status', ['awaiting_payment', 'pending', 'accepted', 'preparing', 'ready', 'driver_assigned', 'on_the_way'])
+            ->whereIn('status', ['awaiting_payment', 'pending', 'accepted', 'preparing', 'ready'])
             ->with('store')->latest()->limit(3)->get();
 
         return $this->ok([
@@ -74,7 +74,6 @@ class CatalogController extends Controller
     public function announcements(Request $request): JsonResponse
     {
         $audience = match ($request->user()->role->name) {
-            'driver' => 'drivers',
             'store_owner' => 'stores',
             default => 'customers',
         };
@@ -82,12 +81,11 @@ class CatalogController extends Controller
         return $this->ok($this->announcementsFor($audience));
     }
 
-    /** GET /api/campus/locations — faculty → building → floor → classroom tree for checkout. */
+    /** GET /api/campus/locations — faculty → building list (where a store is located). */
     public function campus(): JsonResponse
     {
         $faculties = Faculty::where('is_active', true)
-            ->with(['buildings' => fn ($q) => $q->where('is_active', true)->orderBy('name'),
-                'buildings.floors.classrooms' => fn ($q) => $q->where('is_deliverable', true)])
+            ->with(['buildings' => fn ($q) => $q->where('is_active', true)->orderBy('name')])
             ->orderBy('name')
             ->get();
 
@@ -99,24 +97,15 @@ class CatalogController extends Controller
                 'id' => $b->id,
                 'name' => $b->name,
                 'code' => $b->code,
-                'floors' => $b->floors->map(fn ($fl) => [
-                    'id' => $fl->id,
-                    'number' => $fl->number,
-                    'label' => $fl->label ?? 'Floor '.$fl->number,
-                    'classrooms' => $fl->classrooms->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'type' => $c->type])->values(),
-                ])->filter(fn ($fl) => $fl['classrooms']->isNotEmpty())->values(),
             ])->values(),
         ]));
     }
 
-    /** GET /api/settings/public — fees and toggles the apps need to render checkout. */
+    /** GET /api/settings/public — what the apps need to render checkout. */
     public function publicSettings(): JsonResponse
     {
         return $this->ok([
-            'delivery_fee' => (float) SystemSetting::get('delivery_fee', 0.5),
-            'free_delivery_threshold' => (float) SystemSetting::get('free_delivery_threshold', 0),
             'min_order_amount' => (float) SystemSetting::get('min_order_amount', 0),
-            'delivery_enabled' => (bool) SystemSetting::get('delivery_enabled', true),
             'payments' => $payments = app(PaymentService::class)->availability(),
             'khqr_enabled' => $payments['khqr'], // older app builds
             'support_phone' => SystemSetting::get('support_phone'),

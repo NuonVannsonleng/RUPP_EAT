@@ -1,13 +1,12 @@
-# RUPP Eat — Campus Food Ordering & Delivery
+# RUPP Eat — Campus Food Ordering
 
-A full-stack food ordering and classroom-delivery platform for the **Royal University of Phnom Penh**.
-Students, lecturers and staff order from campus stores in the **Flutter** app. Drivers deliver to
-**faculty › building › floor › classroom** in the same app's driver mode. Store owners and administrators
-use the **React** dashboard. Everything talks to one **Laravel** REST API backed by **PostgreSQL**.
+A full-stack food ordering platform for the **Royal University of Phnom Penh**. Students, lecturers and staff order
+ahead from campus stores in the **Flutter** app and **pick up** the food at the store with a 4-digit code. Store owners
+and administrators use the **React** dashboard. Everything talks to one **Laravel** REST API backed by **PostgreSQL**.
 
 ```
 rupp-eat/
-├── mobile/      Flutter app (customer + driver interfaces) — open this folder in Android Studio
+├── mobile/      Flutter app for customers — open this folder in Android Studio
 ├── backend/     Laravel 12 REST API (Sanctum, policies, services, migrations, seeders)
 ├── dashboard/   React 19 + Vite + Tailwind 4 (admin dashboard + store dashboard)
 └── database/    ERD.md (schema + state machine), API.md (endpoint reference)
@@ -18,22 +17,22 @@ rupp-eat/
 ```mermaid
 flowchart LR
     subgraph Clients
-      M[Flutter app<br/>customer + driver]
+      M[Flutter app<br/>customer]
       D[React dashboard<br/>admin + store owner]
     end
     M -- Dio + Bearer token --> API
     D -- Axios + Bearer token --> API
     subgraph Laravel["Laravel API"]
       API[Routes + role middleware] --> C[Controllers + Form Requests + Policies]
-      C --> S[Services: Order, OrderWorkflow, Delivery, Cart, Pricing, Report, Notification]
-      S --> E[Events: OrderStatusChanged, DeliveryRequested]
+      C --> S[Services: Order, OrderWorkflow, Payment, Cart, Pricing, Report, Notification]
+      S --> E[Event: OrderStatusChanged]
     end
     S --> PG[(PostgreSQL)]
     E -. optional .-> FCM[Firebase Cloud Messaging]
 ```
 
 - **Laravel**: thin controllers, business rules in `app/Services`, `JsonResource` output, Form Request validation,
-  `role:` middleware + Policies (`OrderPolicy`, `StorePolicy`, `ProductPolicy`, `DeliveryPolicy`), DB transactions with row locks.
+  `role:` middleware + Policies (`OrderPolicy`, `StorePolicy`, `ProductPolicy`), DB transactions with row locks.
 - **Flutter**: feature folders (`lib/features/<feature>/{data,models,providers,screens,widgets}`), Provider for state, Dio, secure token storage.
 - **React**: separate `AdminLayout` and `StoreLayout`, reusable UI kit (`components/ui.jsx`), Recharts analytics.
 
@@ -114,9 +113,6 @@ On a real phone use your PC's LAN IP: `flutter run --dart-define=API_BASE_URL=ht
    ```
 3. Rebuild the app (Run ▶). Without a key, the app shows the same maps as a drawn campus plan, so every map feature keeps working.
 
-**Emulator GPS:** put the emulator on campus with Extended controls (⋯) → Location, or
-`adb emu geo fix 104.8902 11.5689`. The driver app also needs Location turned on in the emulator's Android settings.
-
 ## Campus maps (RUPP Campus I only)
 
 All maps are locked to the RUPP Campus I outline (camera bounds and zoom 16–20), not the whole city.
@@ -125,19 +121,14 @@ All maps are locked to the RUPP Campus I outline (camera bounds and zoom 16–20
 |---|---|
 | **3D campus map**: the official RUPP map with every store pinned by its logo and the New Food Court highlighted (pinch to zoom) | Home → map icon → "3D campus map" (default) |
 | **Campus food map**: every store pinned at its stall in the New Food Court, tap to order | Home → map icon → "Street map" |
-| **Pick building on map**: choose the delivery building by tapping it | Checkout → "Pick your building on the campus map" |
-| **Live driver tracking**: store, your building and the driver's real GPS, refreshed every 5 s | Order screen while the order is active |
-| **Driver navigation**: my position, store, destination, route line and "Google Maps" turn-by-turn button | Driver → active delivery |
-
-Driver GPS is sent every ~8 s only while the driver is online (and cleared when they go offline). Only the customer
-of that order (plus the store and admins) can see it, and only while the order is on its way.
+| **Pickup map**: where to collect the food | Order screen while the order is active |
 
 **Map data.** Building positions and footprints come from OpenStreetMap (© OpenStreetMap contributors, ODbL).
 Building names follow the official *Map of Royal University of Phnom Penh* (2022). The data is in
 [`backend/database/data/rupp_campus_osm.json`](backend/database/data/rupp_campus_osm.json): 17 buildings
 (A, B, C, D, T, STEM, Hun Sen Library, RUPP Library, CKCC, Student Canteen, Auditorium Hall, DMC, IFL main/B/C,
-French Library, CJCC). Grouping buildings into faculties/areas and the floor/room numbers are sample data that admins
-can edit under Campus locations.
+French Library, CJCC). Grouping buildings into faculties/areas is sample data that admins can edit under
+Campus locations.
 
 ## New Food Court
 
@@ -158,11 +149,10 @@ owners; get the brands' permission before any public release.
 currently cropped from a screenshot with the hand-drawn circle removed. To use the full original, save it over that file
 and recalibrate `rupp_3d_map.json` (affine fit from map pixels to coordinates).
 
-## Roles and driver sign-up
+## Roles
 
-The mobile **Sign up** screen asks *Order food* (student / lecturer / staff → customer) or *Deliver food* (driver).
-Drivers enter vehicle, plate number and an ID number. They can log in straight away but stay **pending** (cannot go online)
-until an admin verifies them in the dashboard under **Drivers → Awaiting verification**. Admins get a notification for each application.
+**Customer** (student, lecturer or staff; mobile app), **store owner** and **administrator** (web dashboard). New customers use
+the mobile **Sign up** screen. Store owner accounts are created by an admin or by approving a store application.
 
 ## Demo accounts (password for all: `password123`)
 
@@ -170,23 +160,21 @@ until an admin verifies them in the dashboard under **Drivers → Awaiting verif
 |---|---|---|
 | Administrator | `admin@rupp.edu.kh` | Dashboard |
 | Store owner | `owner.louisa-coffee@rupp.edu.kh` (Louisa Coffee) · each store has `owner.<brand>@rupp.edu.kh` — `mugiya-udon`, `potato-corner`, `day-one`, `chatime`, `mixue`, `agit-bunsik`, `louisa-coffee`, `snow-yogurt`, `wee-convenience`, `yangguofu-malatang` | Dashboard |
-| Driver (verified, online) | `driver1@rupp.edu.kh` · also `driver2@…` (verified) and `driver3@…` (awaiting verification) | Mobile app |
 | Student | `student@rupp.edu.kh` or ID `E20230001` · also `vannak.student@…`, `bopha.student@…`, `rithy.student@…` | Mobile app |
 | Lecturer / staff | `lecturer@rupp.edu.kh`, `staff@rupp.edu.kh` | Mobile app |
 
 The seed includes the 10 New Food Court stores (the only stores on RUPP Eat) with 228 menu items, 17 real RUPP Campus I
-buildings (~330 rooms), 30 days of order history for charts, and live orders so each role has something to do:
-Louisa Coffee has 2 new orders to accept, Mugiya Udon has one preparing, and driver1 has a delivery request waiting.
+buildings, 30 days of order history for charts, and live orders so each role has something to do:
+Louisa Coffee has 2 new orders to accept, Mugiya Udon has one preparing, and Srey Leak (`student@`) has one ready for pickup at Louisa Coffee.
 
-## Demo walkthrough (all four roles)
+## Demo walkthrough
 
-1. **Student** (app): browse → add to cart → Checkout → *Classroom delivery* → Engineering Building › Floor 3 › Room 305 → Place order.
-2. **Store owner** (dashboard `/store/orders`): Accept → Start preparing → *Request driver* → Mark ready.
-3. **Driver** (app, log out and log in as `driver1`): Requests → Accept → Confirm food pickup → I'm arriving → Confirm delivered.
-4. **Student**: tracking screen updates every 10 s; notifications at each step; then Rate your order / Order again.
-5. **Admin** (dashboard): live orders, reports + CSV export, verify `driver3`, approve the pending *Num Pang Corner* application, edit delivery fee.
-
-Self-pickup: choose *Self-pickup* at checkout; the app shows a 4-digit pickup code that the store enters to confirm hand-over.
+1. **Student** (app): browse → add to cart → Checkout → Cash on pickup → Place order. The app shows a 4-digit pickup code.
+2. **Store owner** (dashboard `/store/orders`): Accept → Start preparing → Mark ready.
+3. **Student**: the order screen updates every 10 s, with a notification at each step.
+4. **Store owner**: Confirm pickup → enter the student's code. The order is completed and cash is marked paid.
+5. **Student**: Rate your order / Order again.
+6. **Admin** (dashboard): live orders, reports + CSV export, approve the pending *Num Pang Corner* application.
 
 Online payment (test mode): choose *KHQR* or *Credit / debit card* at checkout → **Place order & pay** → *Simulate: customer paid*
 (or, for card, **Pay by card** → *Approve TEST payment*). The order only reaches the store after it is paid.
@@ -194,20 +182,19 @@ Online payment (test mode): choose *KHQR* or *Credit / debit card* at checkout �
 ## Security & integrity
 
 - Sanctum bearer tokens (Android Keystore-backed storage in the app); bcrypt password hashing; login/register rate-limited.
-- Role middleware on every route group; Policies restrict stores to their own products/orders and drivers to assigned deliveries
-  (customer phone is only visible to the assigned driver).
-- Prices, fees and totals are always computed on the server from the database; the client never sends prices.
+- Role middleware on every route group; Policies restrict stores to their own products and orders.
+- Prices and totals are always computed on the server from the database; the client never sends prices.
 - Orders are created in one transaction with `SELECT … FOR UPDATE` on products (no overselling), plus DB `CHECK` constraints.
 - Duplicate submissions are prevented with an `Idempotency-Key` header (unique per customer).
-- Driver acceptance uses a row lock — only one driver can take a delivery.
-- Cash is marked **paid only when the driver/store confirms hand-over**. KHQR and card orders are marked paid only after
+- An order is handed over only with the customer's pickup code, which the store cannot see.
+- Cash is marked **paid only when the store confirms the pickup**. KHQR and card orders are marked paid only after
   the server itself asks ABA PayWay for the transaction status (see Payments below).
 
 ## Payments: cash, KHQR and card (ABA PayWay)
 
 | Method | How the customer pays |
 |---|---|
-| Cash on delivery / pickup | Pays the driver or store; marked paid when they confirm hand-over |
+| Cash on pickup | Pays at the store; marked paid when the store confirms the pickup code |
 | **KHQR** | The app shows a KHQR code (and an "Open in ABA Mobile" button). It can be scanned with ABA, ACLEDA, Wing or any KHQR bank app |
 | **Credit / debit card** | Opens ABA PayWay's hosted card page (Visa, Mastercard, UnionPay, JCB) in an in-app browser. Card numbers never touch RUPP Eat |
 
@@ -254,11 +241,18 @@ add `mobile/android/app/google-services.json` (run `flutterfire configure`) and 
 ## Development phases (done)
 
 1. Planning: roles, schema ([database/ERD.md](database/ERD.md)), API ([database/API.md](database/API.md))
-2. Backend: migrations, models, services, policies, 90+ endpoints, seeders
-3. Flutter: customer app (home, stores, search, cart, checkout, tracking, history, reviews, favorites, support, profile) and driver app
-4. React: admin dashboard (13 pages) and store dashboard (5 pages)
-5. Integration: 130 automated end-to-end API checks across all four roles; app verified on the Android emulator
+2. Backend: migrations, models, services, policies, REST endpoints, seeders
+3. Flutter: customer app (home, stores, search, cart, checkout, tracking, history, reviews, favorites, support, profile)
+4. React: admin dashboard (12 pages) and store dashboard (5 pages)
+5. Integration: automated end-to-end API checks across all three roles; app verified on the Android emulator
 6. Documentation
+
+## Upgrading a database that had delivery
+
+RUPP Eat used to offer classroom delivery with drivers. `php artisan migrate` removes it from an existing database: past
+orders are kept as pickup orders with the total that was charged (unpaid orders drop the delivery fee), while driver
+accounts, delivery records, floors and rooms are deleted.
+This cannot be undone, so back up the database first (`pg_dump`).
 
 ## Deployment notes
 

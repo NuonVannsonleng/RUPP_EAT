@@ -1,5 +1,4 @@
 import '../../../core/network/api_client.dart';
-import '../../checkout/models/campus.dart';
 import '../../orders/models/order.dart';
 import '../models/catalog_models.dart';
 
@@ -23,9 +22,6 @@ class StoreDetail {
 class PublicSettings {
   PublicSettings(this.raw);
   final Map<String, dynamic> raw;
-  double get deliveryFee => (raw['delivery_fee'] as num?)?.toDouble() ?? 0;
-  double get freeDeliveryThreshold => (raw['free_delivery_threshold'] as num?)?.toDouble() ?? 0;
-  bool get deliveryEnabled => raw['delivery_enabled'] != false;
   Map<String, dynamic> get _payments => (raw['payments'] as Map?)?.cast<String, dynamic>() ?? const {};
   bool get khqrAvailable => _payments['khqr'] == true;
   bool get cardAvailable => _payments['card'] == true;
@@ -75,6 +71,4 @@ class CatalogRepository {
   Future<Paged<Review>> storeReviews(String storeId) => _api.getPaged('/stores/$storeId/reviews', Review.fromJson);
 
   Future<PublicSettings> settings() async => PublicSettings(((await _api.get('/settings/public'))['data'] as Map).cast());
-
-  Future<List<Faculty>> campus() async => Faculty.listFromJson((await _api.get('/campus/locations'))['data'] as List);
 }

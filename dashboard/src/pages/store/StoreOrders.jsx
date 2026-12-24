@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bike, Check, ChefHat, MapPin, PackageCheck, Search, Store as StoreIcon, X } from 'lucide-react'
+import { Check, ChefHat, PackageCheck, Search, Store as StoreIcon, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useApi, useDebounced } from '../../hooks/useApi'
 import { patch, post } from '../../api/client'
@@ -8,7 +8,7 @@ import { ConfirmDialog, DataTable, EmptyState, ErrorState, Field, PageHeader, Pa
 import { firstError, money, timeAgo, dateTime } from '../../utils/format'
 
 /**
- * Live order board: New → Preparing → Ready → Out for delivery.
+ * Live order board: New → Preparing → Ready for pickup.
  * Every action calls PATCH /api/orders/{id}/status (validated by the server's state machine).
  */
 export default function StoreOrders() {
@@ -39,8 +39,7 @@ export default function StoreOrders() {
 const COLUMNS = [
   { key: 'new', title: 'New', statuses: ['pending'], icon: PackageCheck, tone: 'border-t-amber-400' },
   { key: 'kitchen', title: 'Accepted / preparing', statuses: ['accepted', 'preparing'], icon: ChefHat, tone: 'border-t-violet-500' },
-  { key: 'ready', title: 'Ready', statuses: ['ready', 'driver_assigned'], icon: StoreIcon, tone: 'border-t-accent-500' },
-  { key: 'out', title: 'Out for delivery', statuses: ['on_the_way'], icon: Bike, tone: 'border-t-brand-600' },
+  { key: 'ready', title: 'Ready for pickup', statuses: ['ready'], icon: StoreIcon, tone: 'border-t-accent-500' },
 ]
 
 function Board({ state, onOpen }) {
@@ -49,7 +48,7 @@ function Board({ state, onOpen }) {
   if (loading && !data) return <div className="flex justify-center py-20"><Spinner className="h-8 w-8" /></div>
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-3">
       {COLUMNS.map((col) => {
         const orders = (data || []).filter((o) => col.statuses.includes(o.status))
         return (
@@ -84,13 +83,6 @@ function OrderCard({ order, onOpen, onDone }) {
         {order.items?.slice(0, 4).map((i) => <li key={i.id}><b>{i.quantity}×</b> {i.product_name}</li>)}
         {order.items?.length > 4 && <li className="text-muted">+{order.items.length - 4} more</li>}
       </ul>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-        {order.fulfillment_method === 'delivery'
-          ? <span className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 font-semibold text-brand-700"><MapPin className="h-3 w-3" />{order.delivery_location?.building_code} {order.delivery_location?.room}</span>
-          : <span className="rounded-md bg-accent-50 px-2 py-0.5 font-semibold text-accent-600">Pickup</span>}
-        {order.delivery?.status === 'searching' && <StatusBadge status="searching" />}
-        {order.driver && <span className="inline-flex items-center gap-1 text-muted"><Bike className="h-3 w-3" />{order.driver.name}</span>}
-      </div>
       <div className="mt-3" onClick={(e) => e.stopPropagation()}>
         <OrderActions order={order} onDone={onDone} compact />
       </div>
@@ -123,8 +115,6 @@ export function OrderActions({ order, onDone, compact }) {
 
   const setStatus = (status, extra = {}) => run(() => patch(`/orders/${order.id}/status`, { status, ...extra }), `Order ${order.order_number} updated`)
   const size = compact ? 'btn-sm' : ''
-  const isDelivery = order.fulfillment_method === 'delivery'
-  const deliveryPending = isDelivery && order.delivery?.status === 'pending'
 
   const buttons = []
   if (order.status === 'pending') {
@@ -133,17 +123,13 @@ export function OrderActions({ order, onDone, compact }) {
   }
   if (order.status === 'accepted') buttons.push(<button key="p" className={`btn-primary ${size}`} disabled={busy} onClick={() => setStatus('preparing')}><ChefHat className="h-4 w-4" />Start preparing</button>)
   if (order.status === 'preparing') buttons.push(<button key="rd" className={`btn-accent ${size}`} disabled={busy} onClick={() => setStatus('ready')}><PackageCheck className="h-4 w-4" />Mark ready</button>)
-  if (deliveryPending && ['accepted', 'preparing'].includes(order.status)) {
-    buttons.push(<button key="d" className={`btn-outline ${size}`} disabled={busy} onClick={() => run(() => post(`/orders/${order.id}/request-driver`), 'Looking for a driver')}><Bike className="h-4 w-4" />Request driver</button>)
-  }
-  if (order.status === 'ready' && !isDelivery) buttons.push(<button key="pu" className={`btn-accent ${size}`} disabled={busy} onClick={() => setPickup(true)}><Check className="h-4 w-4" />Confirm pickup</button>)
+  if (order.status === 'ready') buttons.push(<button key="pu" className={`btn-accent ${size}`} disabled={busy} onClick={() => setPickup(true)}><Check className="h-4 w-4" />Confirm pickup</button>)
   if (['accepted', 'preparing', 'ready'].includes(order.status) && !compact) {
     buttons.push(<button key="c" className="btn-ghost text-red-600" disabled={busy} onClick={() => setReject('cancelled')}>Cancel order</button>)
   }
   if (user?.role === 'admin' && order.payment_status === 'refund_pending' && !compact) {
     buttons.push(<button key="rf" className="btn-outline text-red-600" disabled={busy} onClick={() => run(() => post(`/admin/orders/${order.id}/refunded`), 'Marked as refunded')}><Check className="h-4 w-4" />Mark refunded</button>)
   }
-  if (order.status === 'ready' && isDelivery && compact) buttons.push(<span key="w" className="text-xs text-muted">{order.driver ? 'Driver on the way to collect' : 'Waiting for a driver…'}</span>)
 
   return (
     <>
@@ -212,7 +198,6 @@ function History({ storeId, onOpen }) {
             { key: 'order_number', label: 'Order', render: (o) => <span className="font-semibold">{o.order_number}</span> },
             { key: 'created_at', label: 'Date', render: (o) => dateTime(o.created_at) },
             { key: 'customer', label: 'Customer', render: (o) => o.customer?.name },
-            { key: 'type', label: 'Type', render: (o) => (o.fulfillment_method === 'delivery' ? `Delivery · ${o.delivery_location?.room || ''}` : 'Pickup') },
             { key: 'total', label: 'Total', render: (o) => money(o.total) },
             { key: 'status', label: 'Status', render: (o) => <StatusBadge status={o.status} label={o.status_label} /> },
           ]}

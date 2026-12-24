@@ -18,8 +18,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _name = TextEditingController(text: context.read<AuthProvider>().user!.name);
   late final _email = TextEditingController(text: context.read<AuthProvider>().user!.email);
   late final _phone = TextEditingController(text: context.read<AuthProvider>().user!.phone ?? '');
-  late final _plate = TextEditingController(text: context.read<AuthProvider>().user!.driverProfile?.plateNumber ?? '');
-  late String _vehicle = context.read<AuthProvider>().user!.driverProfile?.vehicleType ?? 'motorbike';
   bool _saving = false;
 
   @override
@@ -27,7 +25,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _name.dispose();
     _email.dispose();
     _phone.dispose();
-    _plate.dispose();
     super.dispose();
   }
 
@@ -40,7 +37,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'name': _name.text.trim(),
         'email': _email.text.trim(),
         'phone': _phone.text.trim(),
-        if (auth.user!.isDriver) ...{'vehicle_type': _vehicle, 'plate_number': _plate.text.trim()},
       });
       auth.setUser(user);
       if (mounted) {
@@ -73,21 +69,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (user.universityId != null) ...[
             const SizedBox(height: 14),
             TextFormField(initialValue: user.universityId, enabled: false, decoration: const InputDecoration(labelText: 'Student / staff ID', prefixIcon: Icon(Icons.badge_outlined))),
-          ],
-          if (user.isDriver) ...[
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _vehicle,
-              decoration: const InputDecoration(labelText: 'Vehicle', prefixIcon: Icon(Icons.two_wheeler_outlined)),
-              items: const [
-                DropdownMenuItem(value: 'motorbike', child: Text('Motorbike')),
-                DropdownMenuItem(value: 'bicycle', child: Text('Bicycle')),
-                DropdownMenuItem(value: 'walking', child: Text('On foot')),
-              ],
-              onChanged: (v) => setState(() => _vehicle = v!),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(controller: _plate, decoration: const InputDecoration(labelText: 'Plate number (optional)', prefixIcon: Icon(Icons.pin_outlined))),
           ],
           const SizedBox(height: 28),
           GradientButton(label: 'Save changes', loading: _saving, onPressed: _save),

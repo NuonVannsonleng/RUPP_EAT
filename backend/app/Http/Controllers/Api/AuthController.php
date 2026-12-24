@@ -6,9 +6,7 @@ use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\RegisterDriverRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Services\NotificationService;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
@@ -44,45 +42,6 @@ class AuthController extends Controller
         return $this->created($this->authPayload($user, $request->device_name ?? 'mobile'), 'Welcome to RUPP Eat!');
     }
 
-    /**
-     * POST /api/register/driver — a campus driver applies in the mobile app.
-     * They can log in immediately but stay offline until an admin verifies them.
-     */
-    public function registerDriver(RegisterDriverRequest $request, NotificationService $notifications): JsonResponse
-    {
-        $user = DB::transaction(function () use ($request) {
-            $user = User::create([
-                'role_id' => Role::idFor(RoleName::Driver->value),
-                'name' => $request->name,
-                'email' => strtolower($request->email),
-                'university_id' => $request->university_id ? strtoupper($request->university_id) : null,
-                'phone' => $request->phone,
-                'password' => $request->password,
-                'last_login_at' => now(),
-            ]);
-            $user->driverProfile()->create([
-                'vehicle_type' => $request->vehicle_type,
-                'plate_number' => $request->plate_number,
-                'national_id' => $request->national_id,
-                'verification_status' => 'pending',
-                'is_active' => true,
-                'is_online' => false,
-            ]);
-
-            return $user;
-        });
-
-        foreach (User::whereHas('role', fn ($q) => $q->where('name', RoleName::Admin->value))->get() as $admin) {
-            $notifications->notify($admin, 'driver_application', 'New driver to verify',
-                "{$user->name} ({$request->vehicle_type}) registered as a driver and is waiting for verification.",
-                ['driver_id' => $user->id]);
-        }
-        ActivityLogger::log('driver.registered', "{$user->name} registered as a driver", $user, [], $user->id);
-
-        return $this->created($this->authPayload($user, $request->device_name ?? 'mobile'),
-            'Driver account created. An administrator will verify you before you can go online.');
-    }
-
     /** Log in with email OR student/staff ID. */
     public function login(LoginRequest $request): JsonResponse
     {
@@ -98,10 +57,10 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['login' => 'Your account is suspended. Please contact RUPP Eat support.']);
         }
 
-        // The web dashboard is for admins and store owners; the mobile app is for customers and drivers.
+        // The web dashboard is for admins and store owners; the mobile app is for customers.
         $allowed = $request->app === 'dashboard'
             ? [RoleName::Admin->value, RoleName::StoreOwner->value]
-            : [RoleName::Customer->value, RoleName::Driver->value];
+            : [RoleName::Customer->value];
         if ($request->app && ! in_array($user->role->name, $allowed, true)) {
             $where = $request->app === 'dashboard' ? 'the RUPP Eat mobile app' : 'the RUPP Eat web dashboard';
             throw ValidationException::withMessages(['login' => "This account is a {$user->role->display_name} account. Please sign in on $where."]);
@@ -135,10 +94,6 @@ class AuthController extends Controller
             $data['avatar_path'] = Media::replace($user->avatar_path, $request->file('avatar'), 'avatars');
         }
         $user->update($data);
-
-        if ($user->hasRole(RoleName::Driver) && $user->driverProfile) {
-            $user->driverProfile->update($request->safe()->only(['vehicle_type', 'plate_number']));
-        }
 
         return $this->ok($this->userData($user->fresh()), 'Profile updated.');
     }
@@ -209,7 +164,7 @@ class AuthController extends Controller
 
     private function userData(User $user): array
     {
-        $user->loadMissing(['role', 'driverProfile']);
+        $user->loadMissing('role');
         if ($user->hasRole(RoleName::StoreOwner)) {
             $user->managed_stores = Store::whereIn('id', $user->managedStoreIds())
                 ->get(['id', 'name', 'logo_path', 'status'])

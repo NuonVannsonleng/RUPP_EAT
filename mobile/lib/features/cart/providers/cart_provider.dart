@@ -10,7 +10,6 @@ class CartProvider extends ChangeNotifier {
 
   Cart cart = Cart.empty();
   bool loading = false;
-  String fulfillment = 'delivery';
   final Set<String> _busy = {};
 
   bool isBusy(String productId) => _busy.contains(productId);
@@ -20,17 +19,11 @@ class CartProvider extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
-      cart = await _repo.get(fulfillment: fulfillment);
+      cart = await _repo.get();
     } finally {
       loading = false;
       notifyListeners();
     }
-  }
-
-  Future<void> setFulfillment(String method) async {
-    if (method == fulfillment) return;
-    fulfillment = method;
-    await load();
   }
 
   /// Throws [ApiException] with statusCode 409 when the cart holds another store's items.
@@ -65,8 +58,6 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
     try {
       cart = await op();
-      // Mutations return delivery pricing; re-read when the customer chose pickup.
-      if (fulfillment == 'pickup') cart = await _repo.get(fulfillment: fulfillment);
     } finally {
       _busy.remove(productId);
       notifyListeners();

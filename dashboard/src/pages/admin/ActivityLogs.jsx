@@ -3,7 +3,7 @@ import { useApi, useDebounced } from '../../hooks/useApi'
 import { Badge, DataTable, PageHeader, Pagination, SearchInput } from '../../components/ui'
 import { dateTime } from '../../utils/format'
 
-const ACTIONS = ['order', 'delivery', 'store', 'product', 'user', 'driver', 'campus', 'settings', 'support', 'announcement', 'category']
+const ACTIONS = ['order', 'payment', 'store', 'product', 'user', 'campus', 'settings', 'support', 'announcement', 'category']
 
 export default function ActivityLogs() {
   const [page, setPage] = useState(1)

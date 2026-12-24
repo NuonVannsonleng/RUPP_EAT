@@ -167,7 +167,7 @@ class OrderCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(order.storeName ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 2),
-                  Text('${order.itemCount} item${order.itemCount == 1 ? '' : 's'} · ${money(order.total)} · ${order.isDelivery ? 'Delivery' : 'Pickup'}',
+                  Text('${order.itemCount} item${order.itemCount == 1 ? '' : 's'} · ${money(order.total)}',
                       style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
                   const SizedBox(height: 2),
                   Text('${order.number} · ${formatDateTime(order.createdAt)}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),

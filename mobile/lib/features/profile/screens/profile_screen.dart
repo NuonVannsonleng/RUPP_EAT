@@ -11,7 +11,7 @@ import 'edit_profile_screen.dart';
 import 'favorites_screen.dart';
 import 'support_screen.dart';
 
-/// Shared by customers and drivers (drivers get a slightly different menu).
+/// Account details and settings.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -58,7 +58,7 @@ class ProfileScreen extends StatelessWidget {
             _item(Icons.lock_outline_rounded, 'Change password', () => open(const ChangePasswordScreen())),
             _item(Icons.notifications_none_rounded, 'Notifications', () => open(const NotificationsScreen()),
                 trailing: unread > 0 ? Badge(label: Text('$unread')) : null),
-            if (user.isCustomer) _item(Icons.favorite_border_rounded, 'Favorite stores', () => open(const FavoritesScreen())),
+            _item(Icons.favorite_border_rounded, 'Favorite stores', () => open(const FavoritesScreen())),
             _item(Icons.support_agent_rounded, 'Contact support', () => open(const SupportScreen())),
           ]),
         ),

@@ -12,6 +12,6 @@ class AppConfig {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 20);
 
-  /// How often live screens (order tracking, driver requests) refresh.
+  /// How often live screens (order tracking) refresh.
   static const Duration pollInterval = Duration(seconds: 10);
 }

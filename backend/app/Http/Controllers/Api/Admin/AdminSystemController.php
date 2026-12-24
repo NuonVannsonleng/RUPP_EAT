@@ -118,7 +118,7 @@ class AdminSystemController extends Controller
             'title' => [$req, 'string', 'max:150'],
             'body' => [$req, 'string', 'max:2000'],
             'type' => ['sometimes', 'in:announcement,promotion'],
-            'audience' => ['sometimes', 'in:all,customers,drivers,stores'],
+            'audience' => ['sometimes', 'in:all,customers,stores'],
             'store_id' => ['nullable', 'uuid', 'exists:stores,id'],
             'is_active' => ['sometimes', 'boolean'],
             'starts_at' => ['nullable', 'date'],
@@ -127,7 +127,7 @@ class AdminSystemController extends Controller
         ]))->except('image')->all();
     }
 
-    // ---------- System settings (delivery fees, toggles) ----------
+    // ---------- System settings ----------
 
     public function settings(): JsonResponse
     {
@@ -136,7 +136,7 @@ class AdminSystemController extends Controller
         ]));
     }
 
-    /** PUT /api/admin/settings {settings: {delivery_fee: 0.5, ...}} — only existing keys can be changed. */
+    /** PUT /api/admin/settings {settings: {min_order_amount: 0.5, ...}} — only existing keys can be changed. */
     public function updateSettings(Request $r): JsonResponse
     {
         $r->validate(['settings' => ['required', 'array']]);

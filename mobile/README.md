@@ -1,6 +1,6 @@
 # rupp_eat
 
-RUPP Eat - campus food ordering and delivery
+RUPP Eat - campus food ordering with store pickup
 
 ## Getting Started
 

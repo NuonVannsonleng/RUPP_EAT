@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Enums\DeliveryStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\Delivery;
-use App\Models\DriverProfile;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\StoreApplication;
@@ -41,7 +38,6 @@ class AdminDashboardController extends Controller
                 'lecturers' => (int) ($byType['lecturer'] ?? 0),
                 'staff' => (int) ($byType['staff'] ?? 0),
                 'store_owners' => (int) ($byRole['store_owner'] ?? 0),
-                'drivers' => (int) ($byRole['driver'] ?? 0),
                 'stores' => Store::count(),
                 'active_stores' => Store::where('status', 'active')->count(),
                 'orders' => $allTime['total_orders'],
@@ -49,10 +45,7 @@ class AdminDashboardController extends Controller
             ],
             'today' => $this->reports->summary(null, CarbonImmutable::today(), $to),
             'pending_store_applications' => StoreApplication::where('status', 'pending')->count(),
-            'pending_driver_verifications' => DriverProfile::where('verification_status', 'pending')->count(),
-            'online_drivers' => DriverProfile::where('is_online', true)->count(),
-            'active_deliveries' => Delivery::whereIn('status', [...DeliveryStatus::active(), DeliveryStatus::Searching])->count(),
-            'active_orders' => Order::whereIn('status', ['pending', 'accepted', 'preparing', 'ready', 'driver_assigned', 'on_the_way'])->count(),
+            'active_orders' => Order::whereIn('status', ['pending', 'accepted', 'preparing', 'ready'])->count(),
             'open_support_tickets' => SupportTicket::where('status', 'open')->count(),
             'revenue_14_days' => $this->reports->revenueSeries(null, $from, $to, 'daily'),
             'order_status' => $this->reports->statusBreakdown(null, $from, $to),
@@ -78,16 +71,14 @@ class AdminDashboardController extends Controller
             'revenue' => $this->reports->revenueSeries(null, $from, $to, $period),
             'revenue_by_store' => $this->reports->revenueByStore($from, $to),
             'best_sellers' => $this->reports->bestSellers(null, $from, $to),
-            'driver_performance' => $this->reports->driverPerformance($from, $to),
             'status_breakdown' => $this->reports->statusBreakdown(null, $from, $to),
-            'fulfillment_split' => $this->reports->fulfillmentSplit(null, $from, $to),
         ]);
     }
 
-    /** GET /api/admin/reports/export?type=orders|stores|products|drivers&from=&to= — CSV download. */
+    /** GET /api/admin/reports/export?type=orders|stores|products&from=&to= — CSV download. */
     public function export(Request $request): StreamedResponse
     {
-        $request->validate(['type' => ['required', 'in:orders,stores,products,drivers']]);
+        $request->validate(['type' => ['required', 'in:orders,stores,products']]);
         [, $from, $to] = $this->parseRange($request);
         $type = $request->type;
 
@@ -96,12 +87,10 @@ class AdminDashboardController extends Controller
                 collect($this->reports->revenueByStore($from, $to))->map(fn ($r) => [$r['name'], $r['orders'], $r['revenue']])],
             'products' => [['Product', 'Store', 'Quantity sold', 'Revenue (USD)'],
                 collect($this->reports->bestSellers(null, $from, $to, 1000))->map(fn ($r) => [$r['name'], $r['store_name'], $r['quantity'], $r['revenue']])],
-            'drivers' => [['Driver', 'Delivered', 'Cancelled', 'Delivery fees (USD)', 'Avg minutes'],
-                collect($this->reports->driverPerformance($from, $to))->map(fn ($r) => [$r['name'], $r['delivered'], $r['cancelled'], $r['earnings'], $r['avg_delivery_minutes']])],
-            default => [['Order #', 'Date', 'Store', 'Customer', 'Method', 'Payment', 'Status', 'Subtotal', 'Delivery fee', 'Total'],
+            default => [['Order #', 'Date', 'Store', 'Customer', 'Payment', 'Payment status', 'Status', 'Total'],
                 Order::with(['store:id,name', 'customer:id,name'])->whereBetween('created_at', [$from, $to])->latest()->cursor()
                     ->map(fn ($o) => [$o->order_number, $o->created_at->format('Y-m-d H:i'), $o->store->name, $o->customer->name,
-                        $o->fulfillment_method->value, $o->payment_method->value, $o->status->value, $o->subtotal, $o->delivery_fee, $o->total])],
+                        $o->payment_method->value, $o->payment_status->value, $o->status->value, $o->total])],
         };
 
         $filename = "rupp-eat-$type-{$from->toDateString()}-to-{$to->toDateString()}.csv";

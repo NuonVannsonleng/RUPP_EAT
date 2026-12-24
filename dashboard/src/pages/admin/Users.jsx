@@ -5,8 +5,8 @@ import { patch, post, put } from '../../api/client'
 import { Badge, ConfirmDialog, DataTable, ErrorState, Field, Modal, PageHeader, Pagination, SearchInput, Spinner, StatusBadge, useToast } from '../../components/ui'
 import { date, firstError } from '../../utils/format'
 
-export const ROLE_LABEL = { customer: 'Customer', driver: 'Driver', store_owner: 'Store owner', admin: 'Admin' }
-const ROLE_TONE = { customer: 'gray', driver: 'blue', store_owner: 'orange', admin: 'violet' }
+export const ROLE_LABEL = { customer: 'Customer', store_owner: 'Store owner', admin: 'Admin' }
+const ROLE_TONE = { customer: 'gray', store_owner: 'orange', admin: 'violet' }
 
 export default function Users() {
   const [page, setPage] = useState(1)
@@ -33,7 +33,7 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="Students, lecturers, staff, drivers, store owners and admins." actions={<button className="btn-accent" onClick={() => setEditing({})}><Plus className="h-4 w-4" />Create account</button>} />
+      <PageHeader title="Users" subtitle="Students, lecturers, staff, store owners and admins." actions={<button className="btn-accent" onClick={() => setEditing({})}><Plus className="h-4 w-4" />Create account</button>} />
       <div className="card overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-line p-4 md:flex-row">
           <SearchInput value={search} onChange={(v) => { setSearch(v); setPage(1) }} placeholder="Name, email, ID or phone" />
@@ -84,15 +84,13 @@ export default function Users() {
   )
 }
 
-/** Create / edit any account, including role assignment and driver details. */
+/** Create / edit any account, including role assignment. */
 export function UserForm({ user, onClose, onSaved, defaultRole = 'customer' }) {
   const isNew = !user.id
   const toast = useToast()
   const [form, setForm] = useState({
     name: user.name || '', email: user.email || '', phone: user.phone || '', university_id: user.university_id || '',
     role: user.role || defaultRole, user_type: user.user_type || 'student', password: '',
-    vehicle_type: user.driver_profile?.vehicle_type || 'motorbike', plate_number: user.driver_profile?.plate_number || '',
-    verification_status: user.driver_profile?.verification_status || (isNew ? 'verified' : ''),
   })
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -105,7 +103,6 @@ export function UserForm({ user, onClose, onSaved, defaultRole = 'customer' }) {
     const body = { ...form }
     if (!body.password) delete body.password
     if (body.role !== 'customer') delete body.user_type
-    if (body.role !== 'driver') { delete body.vehicle_type; delete body.plate_number; delete body.verification_status }
     if (!body.university_id) body.university_id = null
     try {
       if (isNew) await post('/admin/users', body)
@@ -141,21 +138,6 @@ export function UserForm({ user, onClose, onSaved, defaultRole = 'customer' }) {
         <Field label="Student / staff ID" error={err('university_id')}><input className="input" value={form.university_id} onChange={set('university_id')} /></Field>
         <Field label="Phone" error={err('phone')}><input className="input" value={form.phone} onChange={set('phone')} /></Field>
         <Field label={isNew ? 'Password' : 'New password (optional)'} error={err('password')} hint="Min 8 characters, letters and numbers"><input className="input" type="password" value={form.password} onChange={set('password')} autoComplete="new-password" /></Field>
-        {form.role === 'driver' && (
-          <>
-            <Field label="Vehicle" error={err('vehicle_type')}>
-              <select className="input" value={form.vehicle_type} onChange={set('vehicle_type')}>
-                <option value="motorbike">Motorbike</option><option value="bicycle">Bicycle</option><option value="walking">On foot</option>
-              </select>
-            </Field>
-            <Field label="Plate number" error={err('plate_number')}><input className="input" value={form.plate_number} onChange={set('plate_number')} /></Field>
-            <Field label="Verification" error={err('verification_status')}>
-              <select className="input" value={form.verification_status} onChange={set('verification_status')}>
-                <option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option>
-              </select>
-            </Field>
-          </>
-        )}
       </div>
     </Modal>
   )

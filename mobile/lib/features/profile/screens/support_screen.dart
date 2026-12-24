@@ -113,7 +113,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 title: Text(t['subject'] ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(t['resolution'] ?? t['message'] ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
                 trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  StatusChip(status: t['status'] == 'resolved' ? 'delivered' : 'pending', label: t['status'] == 'resolved' ? 'Resolved' : 'Open', small: true),
+                  StatusChip(status: t['status'] == 'resolved' ? 'success' : 'pending', label: t['status'] == 'resolved' ? 'Resolved' : 'Open', small: true),
                   Text(timeAgo(parseDate(t['created_at'])), style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
                 ]),
               ),

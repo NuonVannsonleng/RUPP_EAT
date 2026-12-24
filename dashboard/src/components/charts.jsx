@@ -60,7 +60,7 @@ export function HBarChart({ data, dataKey, nameKey = 'name', height, currency = 
   )
 }
 
-/** Donut for status / fulfillment splits. data: { key: count } */
+/** Donut for order status. data: { key: count } */
 export function DonutChart({ data, height = 220, labelFn = statusLabel }) {
   const rows = Object.entries(data || {}).map(([k, v]) => ({ name: labelFn(k), value: v }))
   const total = rows.reduce((s, r) => s + r.value, 0)

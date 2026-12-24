@@ -103,8 +103,7 @@ class CartScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(16),
                         child: Column(children: [
                           _row('Subtotal', money(cart.subtotal)),
-                          _row('Classroom delivery fee', cart.deliveryFee == 0 ? 'Free' : money(cart.deliveryFee), muted: true),
-                          const Text('No delivery fee if you choose self-pickup at checkout.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                          const Text('Pick up your order at the store when it is ready.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                           const Divider(height: 24),
                           _row('Total', money(cart.total), bold: true),
                         ]),
@@ -128,10 +127,10 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, String value, {bool bold = false, bool muted = false}) => Padding(
+  Widget _row(String label, String value, {bool bold = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(label, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 17 : 14, color: muted ? AppColors.textMuted : AppColors.text))),
+          Expanded(child: Text(label, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 17 : 14, color: AppColors.text))),
           Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w600, fontSize: bold ? 18 : 14, color: bold ? AppColors.accent : AppColors.text)),
         ]),
       );

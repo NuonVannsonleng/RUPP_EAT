@@ -13,7 +13,6 @@ class OrderResource extends JsonResource
     {
         $user = $request->user();
         $isCustomer = $user && $user->id === $this->customer_id;
-        $isDriver = $user && $user->id === $this->driver_id;
         $isStaffOrAdmin = $user && ($user->isAdmin() || $user->canManageStore($this->store_id));
 
         return [
@@ -21,13 +20,12 @@ class OrderResource extends JsonResource
             'order_number' => $this->order_number,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
-            'fulfillment_method' => $this->fulfillment_method->value,
             'payment_method' => $this->payment_method->value,
             'payment_method_label' => $this->payment_method->label(),
             'payment_status' => $this->payment_status->value,
             'payment_status_label' => match ($this->payment_status->value) {
-                'unpaid' => $this->payment_method->isCash() ? 'Pay on receipt' : 'Not paid yet',
-                'pending' => $this->payment_method->isCash() ? 'Pay on receipt' : 'Payment in progress',
+                'unpaid' => $this->payment_method->isCash() ? 'Pay at pickup' : 'Not paid yet',
+                'pending' => $this->payment_method->isCash() ? 'Pay at pickup' : 'Payment in progress',
                 'paid' => 'Paid',
                 'failed' => 'Payment failed',
                 'refund_pending' => 'Refund due',
@@ -37,12 +35,9 @@ class OrderResource extends JsonResource
             'is_test_payment' => $this->whenLoaded('payments', fn () => $this->payments->contains('provider', 'test'), false),
             'needs_payment' => $isCustomer && $this->status === OrderStatus::AwaitingPayment,
             'subtotal' => (float) $this->subtotal,
-            'delivery_fee' => (float) $this->delivery_fee,
             'total' => (float) $this->total,
-            'delivery_location' => $this->delivery_location,
-            'delivery_instructions' => $this->delivery_instructions,
             'customer_note' => $this->customer_note,
-            // Pickup code: the customer shows it, the store verifies it. Never sent to drivers.
+            // Pickup code: the customer shows it, the store verifies it.
             'pickup_code' => $this->when($isCustomer || $user?->isAdmin(), $this->pickup_code),
             'cancel_reason' => $this->cancel_reason,
             'can_cancel' => $isCustomer && in_array($this->status, [OrderStatus::Pending, OrderStatus::AwaitingPayment], true),
@@ -67,25 +62,12 @@ class OrderResource extends JsonResource
                 'location_note' => $this->store->location_note,
                 'building' => $this->store->building?->name,
             ]),
-            'customer' => $this->whenLoaded('customer', fn () => ($isStaffOrAdmin || $isDriver) ? [
+            'customer' => $this->whenLoaded('customer', fn () => $isStaffOrAdmin ? [
                 'id' => $this->customer->id,
                 'name' => $this->customer->name,
                 'phone' => $this->customer->phone,
-                'university_id' => $isStaffOrAdmin ? $this->customer->university_id : null,
+                'university_id' => $this->customer->university_id,
                 'email' => $user?->isAdmin() ? $this->customer->email : null,
-            ] : null),
-            'driver' => $this->whenLoaded('driver', fn () => $this->driver ? [
-                'id' => $this->driver->id,
-                'name' => $this->driver->name,
-                'phone' => $this->driver->phone,
-            ] : null),
-            'delivery' => $this->whenLoaded('delivery', fn () => $this->delivery ? [
-                'id' => $this->delivery->id,
-                'status' => $this->delivery->status->value,
-                'requested_at' => $this->delivery->requested_at,
-                'assigned_at' => $this->delivery->assigned_at,
-                'picked_up_at' => $this->delivery->picked_up_at,
-                'delivered_at' => $this->delivery->delivered_at,
             ] : null),
             'timeline' => $this->whenLoaded('statusLogs', fn () => $this->statusLogs->map(fn ($l) => [
                 'status' => $l->to_status,

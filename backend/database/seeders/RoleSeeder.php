@@ -11,7 +11,6 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             ['name' => 'customer', 'display_name' => 'Customer', 'description' => 'RUPP student, lecturer or staff who orders food (mobile app).'],
-            ['name' => 'driver', 'display_name' => 'Driver', 'description' => 'Delivers orders to classrooms (mobile app, driver mode).'],
             ['name' => 'store_owner', 'display_name' => 'Store Owner', 'description' => 'Manages a campus store, menu and orders (web dashboard).'],
             ['name' => 'admin', 'display_name' => 'Administrator', 'description' => 'Full platform management (web dashboard).'],
         ];

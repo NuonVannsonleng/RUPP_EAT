@@ -18,7 +18,7 @@ export default function Announcements() {
 
   return (
     <>
-      <PageHeader title="Announcements & promotions" subtitle="Shown on the mobile home screen (customers) or driver app." actions={<button className="btn-accent" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New announcement</button>} />
+      <PageHeader title="Announcements & promotions" subtitle="Shown on the mobile home screen (customers) or to store owners." actions={<button className="btn-accent" onClick={() => setEditing({})}><Plus className="h-4 w-4" />New announcement</button>} />
       {loading && !data ? <PageLoader /> : !data?.length ? <div className="card"><EmptyState icon={Megaphone} title="No announcements" /></div> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.map((a) => (
@@ -81,7 +81,7 @@ function AnnouncementForm({ item, onClose, onSaved }) {
         <div className="sm:col-span-2"><Field label="Title" error={errors.title?.[0]}><input className="input" value={form.title} onChange={set('title')} /></Field></div>
         <div className="sm:col-span-2"><Field label="Message" error={errors.body?.[0]}><textarea className="input" rows={3} value={form.body} onChange={set('body')} /></Field></div>
         <Field label="Type"><select className="input" value={form.type} onChange={set('type')}><option value="announcement">Announcement</option><option value="promotion">Promotion</option></select></Field>
-        <Field label="Audience"><select className="input" value={form.audience} onChange={set('audience')}><option value="all">Everyone</option><option value="customers">Customers</option><option value="drivers">Drivers</option><option value="stores">Store owners</option></select></Field>
+        <Field label="Audience"><select className="input" value={form.audience} onChange={set('audience')}><option value="all">Everyone</option><option value="customers">Customers</option><option value="stores">Store owners</option></select></Field>
         <Field label="Linked store (optional)"><select className="input" value={form.store_id} onChange={set('store_id')}><option value="">None</option>{stores?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
         <Field label="Image" error={errors.image?.[0]}><input type="file" accept="image/*" className="input" onChange={(e) => setImage(e.target.files?.[0] || null)} /></Field>
         <Field label="Starts" error={errors.starts_at?.[0]}><input type="date" className="input" value={form.starts_at} onChange={set('starts_at')} /></Field>

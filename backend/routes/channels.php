@@ -18,9 +18,5 @@ Broadcast::channel('orders.{orderId}', function (User $user, string $orderId) {
 
     return $order && ($user->isAdmin()
         || $order->customer_id === $user->id
-        || $order->driver_id === $user->id
         || $user->canManageStore($order->store_id));
 });
-
-Broadcast::channel('drivers', fn (User $user) => $user->hasRole('driver')
-    && $user->driverProfile?->canReceiveRequests());

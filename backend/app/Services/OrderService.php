@@ -2,17 +2,13 @@
 
 namespace App\Services;
 
-use App\Enums\DeliveryStatus;
-use App\Enums\FulfillmentMethod;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Events\OrderStatusChanged;
 use App\Models\Cart;
-use App\Models\Classroom;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +25,7 @@ class OrderService
     ) {}
 
     /**
-     * @param  array{fulfillment_method:string, payment_method:string, classroom_id?:string,
-     *               delivery_instructions?:string, customer_note?:string}  $data
+     * @param  array{payment_method:string, customer_note?:string}  $data
      * @return array{0: Order, 1: bool} [order, wasCreated]
      */
     public function place(User $customer, array $data, ?string $idempotencyKey): array
@@ -40,12 +35,11 @@ class OrderService
             return [$existing, false];
         }
 
-        $method = FulfillmentMethod::from($data['fulfillment_method']);
         $payment = PaymentMethod::from($data['payment_method']);
-        $this->assertMethodsAllowed($method, $payment);
+        $this->assertPaymentAvailable($payment);
 
         try {
-            $order = DB::transaction(fn () => $this->createFromCart($customer, $data, $method, $payment, $idempotencyKey));
+            $order = DB::transaction(fn () => $this->createFromCart($customer, $data, $payment, $idempotencyKey));
         } catch (UniqueConstraintViolationException $e) {
             // A concurrent request with the same idempotency key won the race.
             if ($idempotencyKey && $existing = $this->findByKey($customer, $idempotencyKey)) {
@@ -65,7 +59,7 @@ class OrderService
         return [$order, true];
     }
 
-    private function createFromCart(User $customer, array $data, FulfillmentMethod $method, PaymentMethod $payment, ?string $key): Order
+    private function createFromCart(User $customer, array $data, PaymentMethod $payment, ?string $key): Order
     {
         $cart = Cart::where('user_id', $customer->id)->lockForUpdate()->first();
         $items = $cart?->items()->get() ?? collect();
@@ -105,30 +99,15 @@ class OrderService
             throw ValidationException::withMessages(['cart' => 'Minimum order is $'.number_format($min, 2).'.']);
         }
 
-        $classroom = null;
-        if ($method === FulfillmentMethod::Delivery) {
-            $classroom = Classroom::with('floor.building.faculty')->find($data['classroom_id'] ?? null);
-            if (! $classroom || ! $classroom->is_deliverable || ! $classroom->floor->building->is_active) {
-                throw ValidationException::withMessages(['classroom_id' => 'Please choose a valid delivery classroom.']);
-            }
-        }
-
-        $fee = $this->pricing->deliveryFee($subtotal, $method);
-
         $order = Order::create([
             'order_number' => $this->generateOrderNumber(),
             'customer_id' => $customer->id,
             'store_id' => $store->id,
-            'fulfillment_method' => $method,
             'payment_method' => $payment,
             'payment_status' => PaymentStatus::Unpaid,
             'status' => $payment->isOnline() ? OrderStatus::AwaitingPayment : OrderStatus::Pending,
             'subtotal' => $subtotal,
-            'delivery_fee' => $fee,
-            'total' => round($subtotal + $fee, 2),
-            'classroom_id' => $classroom?->id,
-            'delivery_location' => $classroom?->locationSnapshot(),
-            'delivery_instructions' => $method === FulfillmentMethod::Delivery ? ($data['delivery_instructions'] ?? null) : null,
+            'total' => $subtotal,
             'customer_note' => $data['customer_note'] ?? null,
             'pickup_code' => (string) random_int(1000, 9999),
             'idempotency_key' => $key,
@@ -158,10 +137,6 @@ class OrderService
             ]);
         }
 
-        if ($method === FulfillmentMethod::Delivery) {
-            $order->delivery()->create(['status' => DeliveryStatus::Pending]);
-        }
-
         $order->statusLogs()->create([
             'to_status' => $order->status->value,
             'changed_by' => $customer->id,
@@ -174,20 +149,11 @@ class OrderService
         return $order;
     }
 
-    private function assertMethodsAllowed(FulfillmentMethod $method, PaymentMethod $payment): void
+    private function assertPaymentAvailable(PaymentMethod $payment): void
     {
-        if ($method === FulfillmentMethod::Delivery && ! SystemSetting::get('delivery_enabled', true)) {
-            throw ValidationException::withMessages(['fulfillment_method' => 'Classroom delivery is temporarily unavailable. Please choose pickup.']);
-        }
         if ($payment->isOnline() && ! $this->payments->gateway()) {
             // No provider configured: never accept an online order we cannot really charge.
             throw ValidationException::withMessages(['payment_method' => $payment->label().' payment is not available right now. Please pay with cash.']);
-        }
-        if ($payment === PaymentMethod::CashOnDelivery && $method !== FulfillmentMethod::Delivery) {
-            throw ValidationException::withMessages(['payment_method' => 'Cash on delivery is only for delivery orders.']);
-        }
-        if ($payment === PaymentMethod::CashOnPickup && $method !== FulfillmentMethod::Pickup) {
-            throw ValidationException::withMessages(['payment_method' => 'Cash on pickup is only for pickup orders.']);
         }
     }
 

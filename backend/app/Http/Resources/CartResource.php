@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\FulfillmentMethod;
 use App\Services\CartService;
 use App\Support\Media;
 use Illuminate\Http\Request;
@@ -12,8 +11,6 @@ class CartResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $method = FulfillmentMethod::tryFrom((string) $request->query('fulfillment_method')) ?? FulfillmentMethod::Delivery;
-
         return [
             'id' => $this->id,
             'store' => $this->store ? new StoreResource($this->store) : null,
@@ -32,7 +29,7 @@ class CartResource extends JsonResource
                     'is_available' => $item->product->is_available && ! $item->product->trashed(),
                 ],
             ])->values(),
-            'summary' => app(CartService::class)->summary($this->resource, $method),
+            'summary' => app(CartService::class)->summary($this->resource),
         ];
     }
 }

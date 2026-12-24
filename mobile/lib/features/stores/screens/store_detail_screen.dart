@@ -166,7 +166,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           const SizedBox(height: 12),
           _infoRow(Icons.location_on_outlined, _detail!.pickupLocation),
           _infoRow(Icons.schedule_rounded, 'Open ${store.hours}',
-              trailing: StatusChip(status: store.isOpenNow ? 'delivered' : 'cancelled', label: store.isOpenNow ? 'Open now' : 'Closed', small: true)),
+              trailing: StatusChip(status: store.isOpenNow ? 'success' : 'cancelled', label: store.isOpenNow ? 'Open now' : 'Closed', small: true)),
           if (!store.isOpenNow)
             Container(
               margin: const EdgeInsets.only(top: 10),

@@ -8,12 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sales analytics. Revenue counts only COMPLETED orders (delivered / picked up),
+ * Sales analytics. Revenue counts only COMPLETED (picked up) orders,
  * i.e. money actually collected. Pass $storeIds = null for platform-wide reports.
  */
 class ReportService
 {
-    private const COMPLETED = ['delivered', 'picked_up'];
+    private const COMPLETED = ['picked_up'];
 
     public function range(?string $period, ?string $from, ?string $to): array
     {
@@ -40,8 +40,6 @@ class ReportService
             'completed_orders' => $count,
             'cancelled_orders' => (clone $base)->whereIn('status', ['cancelled', 'rejected'])->count(),
             'revenue' => round($revenue, 2),
-            'food_sales' => round((float) (clone $completed)->sum('subtotal'), 2),
-            'delivery_fees' => round((float) (clone $completed)->sum('delivery_fee'), 2),
             'average_order_value' => $count ? round($revenue / $count, 2) : 0,
         ];
     }
@@ -113,13 +111,6 @@ class ReportService
             ->map(fn ($c) => (int) $c)->all();
     }
 
-    public function fulfillmentSplit(?array $storeIds, CarbonImmutable $from, CarbonImmutable $to): array
-    {
-        return $this->orders($storeIds)->whereBetween('created_at', [$from, $to])
-            ->selectRaw('fulfillment_method, COUNT(*) as count')->groupBy('fulfillment_method')
-            ->pluck('count', 'fulfillment_method')->map(fn ($c) => (int) $c)->all();
-    }
-
     public function revenueByStore(CarbonImmutable $from, CarbonImmutable $to): array
     {
         return DB::table('orders')
@@ -132,31 +123,6 @@ class ReportService
             ->get()
             ->map(fn ($r) => ['store_id' => $r->id, 'name' => $r->name, 'orders' => (int) $r->orders, 'revenue' => round((float) $r->revenue, 2)])
             ->all();
-    }
-
-    public function driverPerformance(CarbonImmutable $from, CarbonImmutable $to): array
-    {
-        return DB::table('deliveries')
-            ->join('users', 'users.id', '=', 'deliveries.driver_id')
-            ->join('orders', 'orders.id', '=', 'deliveries.order_id')
-            ->whereBetween('deliveries.created_at', [$from, $to])
-            ->groupBy('users.id', 'users.name')
-            ->selectRaw("users.id, users.name,
-                COUNT(*) FILTER (WHERE deliveries.status = 'delivered') as delivered,
-                COUNT(*) FILTER (WHERE deliveries.status = 'cancelled') as cancelled,
-                COALESCE(SUM(orders.delivery_fee) FILTER (WHERE deliveries.status = 'delivered'), 0) as earnings,
-                AVG(EXTRACT(EPOCH FROM (deliveries.delivered_at - deliveries.assigned_at)) / 60)
-                    FILTER (WHERE deliveries.status = 'delivered') as avg_minutes")
-            ->orderByDesc('delivered')
-            ->get()
-            ->map(fn ($r) => [
-                'driver_id' => $r->id,
-                'name' => $r->name,
-                'delivered' => (int) $r->delivered,
-                'cancelled' => (int) $r->cancelled,
-                'earnings' => round((float) $r->earnings, 2),
-                'avg_delivery_minutes' => $r->avg_minutes ? round((float) $r->avg_minutes, 1) : null,
-            ])->all();
     }
 
     private function orders(?array $storeIds): Builder

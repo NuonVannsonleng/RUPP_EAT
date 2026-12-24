@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\FulfillmentMethod;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -14,8 +13,6 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 /** Server-side cart. A cart holds products from ONE store at a time. */
 class CartService
 {
-    public function __construct(private PricingService $pricing) {}
-
     public function cartFor(User $user): Cart
     {
         return Cart::firstOrCreate(['user_id' => $user->id])
@@ -93,7 +90,7 @@ class CartService
     }
 
     /** Totals + availability, used by the cart screen and checkout preview. */
-    public function summary(Cart $cart, FulfillmentMethod $method = FulfillmentMethod::Delivery): array
+    public function summary(Cart $cart): array
     {
         $subtotal = 0.0;
         $unavailable = [];
@@ -109,13 +106,11 @@ class CartService
         }
 
         $subtotal = round($subtotal, 2);
-        $fee = $cart->items->isEmpty() ? 0.0 : $this->pricing->deliveryFee($subtotal, $method);
 
         return [
             'item_count' => (int) $cart->items->sum('quantity'),
             'subtotal' => $subtotal,
-            'delivery_fee' => $fee,
-            'total' => round($subtotal + $fee, 2),
+            'total' => $subtotal,
             'unavailable_item_ids' => $unavailable,
             'can_checkout' => $cart->items->isNotEmpty() && empty($unavailable)
                 && (bool) $cart->store?->isAcceptingOrders(),

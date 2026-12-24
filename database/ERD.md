@@ -1,7 +1,7 @@
 # RUPP Eat — Database design (PostgreSQL)
 
 All primary keys are **UUIDs** (`HasUuids`). Money is `numeric(10,2)` in USD. Timestamps use the
-`Asia/Phnom_Penh` timezone. Soft deletes on `users`, `stores`, `products`, `faculties`, `buildings`, `classrooms`
+`Asia/Phnom_Penh` timezone. Soft deletes on `users`, `stores`, `products`, `faculties`, `buildings`
 so order history never loses its references.
 
 Migrations: [`backend/database/migrations`](../backend/database/migrations) · Seeders: [`backend/database/seeders`](../backend/database/seeders)
@@ -11,15 +11,12 @@ Migrations: [`backend/database/migrations`](../backend/database/migrations) · S
 ```mermaid
 erDiagram
     roles ||--o{ users : "has"
-    users ||--o| driver_profiles : "driver details"
     users ||--o{ stores : "owns"
     stores ||--o{ store_staff : ""
     users ||--o{ store_staff : "works at"
     users ||--o{ store_applications : "applies"
 
     faculties ||--o{ buildings : ""
-    buildings ||--o{ floors : ""
-    floors ||--o{ classrooms : ""
     buildings ||--o{ stores : "located in"
 
     product_categories ||--o{ products : ""
@@ -30,15 +27,10 @@ erDiagram
     products ||--o{ cart_items : ""
 
     users ||--o{ orders : "places (customer)"
-    users ||--o{ orders : "delivers (driver)"
     stores ||--o{ orders : "receives"
-    classrooms ||--o{ orders : "delivered to"
     orders ||--|{ order_items : ""
     products ||--o{ order_items : ""
     orders ||--o{ order_status_logs : "timeline"
-    orders ||--o| deliveries : ""
-    deliveries ||--o{ delivery_status_logs : ""
-    deliveries ||--o{ delivery_declines : ""
     orders ||--o{ payments : ""
     orders ||--o{ reviews : ""
     stores ||--o{ reviews : ""
@@ -59,13 +51,6 @@ erDiagram
         string user_type "student|lecturer|staff"
         string status "active|suspended"
         string fcm_token
-    }
-    driver_profiles {
-        uuid id PK
-        uuid user_id FK,UK
-        string verification_status "pending|verified|rejected"
-        bool is_active
-        bool is_online
     }
     stores {
         uuid id PK
@@ -92,24 +77,13 @@ erDiagram
         string order_number UK
         uuid customer_id FK
         uuid store_id FK
-        uuid driver_id FK "nullable"
-        string fulfillment_method "delivery|pickup"
-        string payment_method "cash_on_delivery|cash_on_pickup|khqr|card"
+        string payment_method "cash_on_pickup|khqr|card"
         string payment_status "unpaid|pending|paid|refund_pending|refunded"
         string status
         decimal subtotal
-        decimal delivery_fee
         decimal total
-        uuid classroom_id FK
-        jsonb delivery_location "snapshot"
         string pickup_code
         string idempotency_key "UK with customer_id"
-    }
-    deliveries {
-        uuid id PK
-        uuid order_id FK,UK
-        uuid driver_id FK
-        string status "pending|searching|assigned|picked_up|arriving|delivered|cancelled"
     }
     payments {
         uuid id PK
@@ -129,14 +103,11 @@ erDiagram
 | Table | Constraint / index | Why |
 |---|---|---|
 | `orders` | `UNIQUE(customer_id, idempotency_key)` | Duplicate submissions (double tap, retry) return the same order |
-| `orders` | `CHECK fulfillment_method IN ('delivery','pickup')`, `CHECK amounts >= 0` | Data integrity |
-| `orders` | indexes on `(store_id,status)`, `(customer_id,created_at)`, `(driver_id,status)`, `status`, `created_at` | Order boards, history, reports |
+| `orders` | `CHECK amounts >= 0` | Data integrity |
+| `orders` | indexes on `(store_id,status)`, `(customer_id,created_at)`, `status`, `created_at` | Order boards, history, reports |
 | `products` | `CHECK price >= 0`, `CHECK stock_quantity >= 0` | Stock can never go negative even under race conditions |
-| `deliveries` | `UNIQUE(order_id)`; row lock on accept | Only one driver can win a delivery |
-| `delivery_declines` | `UNIQUE(delivery_id, driver_id)` | A rejected request stays hidden for that driver |
 | `reviews` | partial unique indexes (store review / product review per order), `CHECK rating 1–5` | One review per order |
 | `favorites`, `store_staff`, `cart_items` | composite unique keys | No duplicates |
-| `floors` / `classrooms` | `UNIQUE(building_id, number)` / `UNIQUE(floor_id, name)` | Clean campus hierarchy |
 | `payments` | `UNIQUE(provider, provider_reference)` | A PayWay transaction can only pay one order |
 
 ## Order state machine
@@ -154,15 +125,12 @@ stateDiagram-v2
     preparing --> ready
     accepted --> cancelled : store / admin
     preparing --> cancelled : store / admin
-    ready --> picked_up : pickup — store verifies 4-digit code
-    ready --> driver_assigned : delivery — driver accepted
-    driver_assigned --> on_the_way : driver confirms pickup
-    on_the_way --> delivered : driver confirms delivery
-    delivered --> [*]
+    ready --> picked_up : store verifies 4-digit code
+    ready --> cancelled : store / admin
     picked_up --> [*]
 ```
 
 Side effects handled in one DB transaction by `OrderWorkflowService`: timestamps, stock return on
 cancel/reject, payment status (cash is marked **paid only when handed over**; a paid KHQR/card order that is
 cancelled or rejected becomes `refund_pending` until an admin marks it refunded), `sold_count`,
-delivery record, status log, then notifications + broadcast event after commit.
+status log, then notifications + broadcast event after commit.

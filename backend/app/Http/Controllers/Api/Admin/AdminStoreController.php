@@ -25,7 +25,7 @@ class AdminStoreController extends Controller
     {
         $stores = Store::with(['building', 'owner'])
             ->withCount(['products', 'orders', 'orders as orders_today_count' => fn ($q) => $q->whereDate('created_at', today())])
-            ->withSum(['orders as revenue' => fn ($q) => $q->whereIn('status', ['delivered', 'picked_up'])], 'total')
+            ->withSum(['orders as revenue' => fn ($q) => $q->where('status', 'picked_up')], 'total')
             ->when($request->search, fn ($q, $s) => $q->where('name', 'ilike', "%$s%"))
             ->when($request->status, fn ($q, $s) => $q->where('status', $s))
             ->orderBy('name')
@@ -53,7 +53,7 @@ class AdminStoreController extends Controller
 
     public function destroy(Store $store): JsonResponse
     {
-        if ($store->orders()->whereIn('status', ['pending', 'accepted', 'preparing', 'ready', 'driver_assigned', 'on_the_way'])->exists()) {
+        if ($store->orders()->whereIn('status', ['pending', 'accepted', 'preparing', 'ready'])->exists()) {
             throw ValidationException::withMessages(['store' => 'This store still has active orders.']);
         }
         $store->delete();

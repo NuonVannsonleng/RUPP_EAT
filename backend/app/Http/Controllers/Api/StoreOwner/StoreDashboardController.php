@@ -44,12 +44,11 @@ class StoreDashboardController extends Controller
             ],
             'pending' => $orders()->where('status', 'pending')->count(),
             'in_progress' => $orders()->whereIn('status', ['accepted', 'preparing'])->count(),
-            'ready' => $orders()->whereIn('status', ['ready', 'driver_assigned'])->count(),
-            'out_for_delivery' => $orders()->where('status', 'on_the_way')->count(),
+            'ready' => $orders()->where('status', 'ready')->count(),
             'sales_last_7_days' => $this->reports->revenueSeries($storeIds, $weekFrom, $weekTo, 'daily'),
             'popular_products' => $this->reports->bestSellers($storeIds, CarbonImmutable::today()->subDays(29), $weekTo, 5),
             'recent_orders' => OrderResource::collection(
-                $orders()->with(['customer', 'items.product', 'delivery', 'driver', 'store'])->latest()->limit(8)->get()
+                $orders()->with(['customer', 'items.product', 'store'])->latest()->limit(8)->get()
             )->resolve($request),
         ]);
     }
@@ -72,7 +71,6 @@ class StoreDashboardController extends Controller
             'revenue' => $this->reports->revenueSeries($storeIds, $from, $to, $period),
             'best_sellers' => $this->reports->bestSellers($storeIds, $from, $to),
             'status_breakdown' => $this->reports->statusBreakdown($storeIds, $from, $to),
-            'fulfillment_split' => $this->reports->fulfillmentSplit($storeIds, $from, $to),
         ]);
     }
 

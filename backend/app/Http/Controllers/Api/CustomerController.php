@@ -160,7 +160,7 @@ class CustomerController extends Controller
         ]);
         if (! empty($data['order_id'])) {
             $order = Order::findOrFail($data['order_id']);
-            abort_unless(in_array($request->user()->id, [$order->customer_id, $order->driver_id], true), 403);
+            abort_unless($request->user()->id === $order->customer_id, 403);
         }
 
         $ticket = SupportTicket::create($data + ['user_id' => $request->user()->id]);

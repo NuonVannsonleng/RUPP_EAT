@@ -9,7 +9,7 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-/** Fired on every order status transition; broadcast to customer, store and driver channels. */
+/** Fired on every order status transition; broadcast to the customer and store channels. */
 class OrderStatusChanged implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
@@ -22,16 +22,11 @@ class OrderStatusChanged implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        $channels = [
+        return [
             new PrivateChannel('orders.'.$this->order->id),
             new PrivateChannel('users.'.$this->order->customer_id),
             new PrivateChannel('stores.'.$this->order->store_id),
         ];
-        if ($this->order->driver_id) {
-            $channels[] = new PrivateChannel('users.'.$this->order->driver_id);
-        }
-
-        return $channels;
     }
 
     public function broadcastAs(): string

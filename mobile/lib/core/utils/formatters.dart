@@ -27,7 +27,7 @@ double toDouble(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ??
 
 int toInt(dynamic v) => v is int ? v : int.tryParse('$v') ?? 0;
 
-/// Colour + icon for each order status, shared by customer and driver screens.
+/// Colour + icon for each order status (and other status chips).
 class StatusStyle {
   const StatusStyle(this.color, this.icon);
   final Color color;
@@ -45,17 +45,9 @@ class StatusStyle {
         return const StatusStyle(Color(0xFF8E44AD), Icons.soup_kitchen_rounded);
       case 'ready':
         return const StatusStyle(AppColors.accent, Icons.inventory_2_rounded);
-      case 'driver_assigned':
-      case 'assigned':
-        return const StatusStyle(AppColors.primary, Icons.two_wheeler_rounded);
-      case 'on_the_way':
       case 'picked_up':
-      case 'arriving':
-        return const StatusStyle(AppColors.primary, Icons.delivery_dining_rounded);
-      case 'delivered':
+      case 'success':
         return const StatusStyle(AppColors.success, Icons.check_circle_rounded);
-      case 'searching':
-        return const StatusStyle(AppColors.accent, Icons.search_rounded);
       case 'rejected':
       case 'cancelled':
         return const StatusStyle(AppColors.danger, Icons.cancel_rounded);

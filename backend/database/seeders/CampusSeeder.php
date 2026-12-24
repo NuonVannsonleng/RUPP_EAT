@@ -13,8 +13,6 @@ use Illuminate\Database\Seeder;
  * Positions and footprints: OpenStreetMap (© OpenStreetMap contributors, ODbL).
  * Building names: the official "Map of Royal University of Phnom Penh" (2022).
  * Source file: database/data/rupp_campus_osm.json
- *
- * Floors and room names are sample data; admins can edit them in the dashboard.
  */
 class CampusSeeder extends Seeder
 {
@@ -49,7 +47,7 @@ class CampusSeeder extends Seeder
         }
 
         foreach ($data['buildings'] as $b) {
-            $building = Building::updateOrCreate(['code' => $b['code']], [
+            Building::updateOrCreate(['code' => $b['code']], [
                 'faculty_id' => $zones[$b['zone']]->id,
                 'name' => $b['name'],
                 'description' => $b['official_map_no'] ? "No. {$b['official_map_no']} on the official RUPP campus map" : null,
@@ -58,29 +56,6 @@ class CampusSeeder extends Seeder
                 'polygon' => $b['polygon'],
                 'official_map_no' => $b['official_map_no'],
             ]);
-
-            for ($f = 1; $f <= $b['floors']; $f++) {
-                $floor = $building->floors()->updateOrCreate(['number' => $f], ['label' => $f === 1 ? 'Ground floor' : "Floor $f"]);
-
-                foreach ($this->roomsFor($b['code'], $f, $b['floors']) as [$roomName, $type]) {
-                    $floor->classrooms()->updateOrCreate(['name' => $roomName], ['type' => $type]);
-                }
-            }
         }
-    }
-
-    /** Sample rooms per floor, by building type. */
-    private function roomsFor(string $code, int $floor, int $floors): array
-    {
-        return match ($code) {
-            'CAN', 'FC' => [['Seating area', 'hall'], ['Outdoor tables', 'other']],
-            'AUD' => [['Main hall', 'hall'], ['Lobby', 'hall']],
-            'LIB', 'HSL', 'FLIB' => [['Reading hall '.$floor, 'library'], ['Study room '.$floor.'01', 'other'], ['Study room '.$floor.'02', 'other']],
-            'CKCC', 'CJCC' => [['Lobby', 'hall'], ['Training room '.$floor.'01', 'classroom'], ['Office '.$floor.'02', 'office']],
-            default => array_merge(
-                array_map(fn ($r) => ['Room '.$floor.sprintf('%02d', $r), $code === 'STEM' && $r >= 5 ? 'lab' : 'classroom'], range(1, 6)),
-                [['Lecturer Office '.$floor.'00', 'office']],
-            ),
-        };
     }
 }

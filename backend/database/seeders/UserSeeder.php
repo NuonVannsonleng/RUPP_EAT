@@ -21,24 +21,6 @@ class UserSeeder extends Seeder
 
         // Store owners are created with their stores in NewFoodCourtSeeder (owner.<store-slug>@rupp.edu.kh).
 
-        // Drivers: two verified, one waiting for admin verification
-        $drivers = [
-            ['driver1@rupp.edu.kh', 'Pich Samnang', '015 222 201', 'motorbike', '1AB-2345', 'verified', true],
-            ['driver2@rupp.edu.kh', 'Mao Kosal', '015 222 202', 'bicycle', null, 'verified', false],
-            ['driver3@rupp.edu.kh', 'Ouk Sambath', '015 222 203', 'motorbike', '2CD-6789', 'pending', false],
-        ];
-        foreach ($drivers as [$email, $name, $phone, $vehicle, $plate, $verification, $online]) {
-            $u = $this->user($email, ['role_id' => $role('driver'), 'name' => $name, 'phone' => $phone]);
-            $u->driverProfile()->updateOrCreate([], [
-                'vehicle_type' => $vehicle,
-                'plate_number' => $plate,
-                'verification_status' => $verification,
-                'verified_at' => $verification === 'verified' ? now()->subMonth() : null,
-                'is_online' => $online,
-                'is_active' => true,
-            ]);
-        }
-
         // Customers: students, a lecturer and a staff member (login with email or ID)
         $customers = [
             ['student@rupp.edu.kh', 'Srey Leak', 'e20230001', 'student', '010 333 301'],

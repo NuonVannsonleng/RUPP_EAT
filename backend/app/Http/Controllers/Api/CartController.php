@@ -13,7 +13,7 @@ class CartController extends Controller
 {
     public function __construct(private CartService $cart) {}
 
-    /** GET /api/cart?fulfillment_method=delivery|pickup */
+    /** GET /api/cart */
     public function show(Request $request): JsonResponse
     {
         return $this->ok(new CartResource($this->cart->cartFor($request->user())));

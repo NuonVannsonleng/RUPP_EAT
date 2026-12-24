@@ -1,5 +1,5 @@
 name: rupp_eat
-description: "RUPP Eat - campus food ordering and delivery"
+description: "RUPP Eat - campus food ordering with store pickup"
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -43,7 +43,6 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   google_maps_flutter: ^2.19.0
-  geolocator: ^14.1.2
   qr_flutter: ^4.1.0
 
 dev_dependencies:

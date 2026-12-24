@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ChefHat, Clock, DollarSign, PackageCheck, Truck } from 'lucide-react'
+import { ChefHat, Clock, DollarSign, PackageCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { Card, DataTable, EmptyState, ErrorState, PageHeader, PageLoader, StatCard, StatusBadge } from '../../components/ui'
@@ -21,7 +21,7 @@ export default function StoreDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Today's orders" value={data.today.orders} hint={`${data.today.completed} completed · ${data.today.cancelled} cancelled`} icon={PackageCheck} />
         <StatCard label="Pending confirmation" value={data.pending} hint="Accept or reject quickly" icon={Clock} tone="accent" />
-        <StatCard label="Being prepared" value={data.in_progress} hint={`${data.ready} ready · ${data.out_for_delivery} out for delivery`} icon={ChefHat} tone="violet" />
+        <StatCard label="Being prepared" value={data.in_progress} hint={`${data.ready} ready for pickup`} icon={ChefHat} tone="violet" />
         <StatCard label="Today's sales" value={money(data.today.sales)} hint="Completed orders only" icon={DollarSign} tone="green" />
       </div>
 
@@ -38,7 +38,6 @@ export default function StoreDashboard() {
           columns={[
             { key: 'order_number', label: 'Order', render: (o) => <span className="font-semibold">{o.order_number}</span> },
             { key: 'customer', label: 'Customer', render: (o) => o.customer?.name },
-            { key: 'fulfillment_method', label: 'Type', render: (o) => (o.fulfillment_method === 'delivery' ? <span className="inline-flex items-center gap-1"><Truck className="h-3.5 w-3.5" /> {o.delivery_location?.room}</span> : <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> Pickup</span>) },
             { key: 'total', label: 'Total', render: (o) => money(o.total) },
             { key: 'status', label: 'Status', render: (o) => <StatusBadge status={o.status} label={o.status_label} /> },
             { key: 'created_at', label: 'Placed', render: (o) => <span className="text-muted">{timeAgo(o.created_at)}</span> },

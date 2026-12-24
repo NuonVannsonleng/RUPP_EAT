@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Events\OrderStatusChanged;
@@ -14,12 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * The order state machine. Every status change goes through transition() so that
- * timestamps, stock, payments, deliveries, logs and notifications stay consistent.
+ * timestamps, stock, payments, logs and notifications stay consistent.
  *
  *   awaiting_payment ──paid (PaymentService)──> pending      (KHQR / card orders; cancelled if unpaid)
- *   pending ──accept──> accepted ──> preparing ──> ready ──(pickup: store verifies code)──> picked_up
- *      │                    │            │           └─(delivery)─> driver_assigned ─> on_the_way ─> delivered
- *      ├─reject─> rejected  └────────────┴──cancel──> cancelled
+ *   pending ──accept──> accepted ──> preparing ──> ready ──(store verifies pickup code)──> picked_up
+ *      │                    │            │           │
+ *      ├─reject─> rejected  └────────────┴───────────┴──cancel──> cancelled
  *      └─customer cancel─> cancelled
  */
 class OrderWorkflowService
@@ -34,7 +33,6 @@ class OrderWorkflowService
 
     public function __construct(
         private NotificationService $notifications,
-        private DeliveryService $deliveries,
     ) {}
 
     /** Store / admin initiated change from the dashboard. */
@@ -51,13 +49,8 @@ class OrderWorkflowService
             throw ValidationException::withMessages(['status' => "Cannot change an order from \"{$order->status->label()}\" to \"{$to->label()}\"."]);
         }
 
-        if ($to === OrderStatus::PickedUp) {
-            if (! $order->isPickup()) {
-                throw ValidationException::withMessages(['status' => 'Delivery orders are completed by the driver.']);
-            }
-            if (($input['pickup_code'] ?? null) !== $order->pickup_code) {
-                throw ValidationException::withMessages(['pickup_code' => 'The pickup code does not match this order.']);
-            }
+        if ($to === OrderStatus::PickedUp && ($input['pickup_code'] ?? null) !== $order->pickup_code) {
+            throw ValidationException::withMessages(['pickup_code' => 'The pickup code does not match this order.']);
         }
 
         if (in_array($to, [OrderStatus::Rejected, OrderStatus::Cancelled], true) && empty($input['reason'])) {
@@ -92,7 +85,7 @@ class OrderWorkflowService
             match ($to) {
                 OrderStatus::Accepted => $order->accepted_at = now(),
                 OrderStatus::Ready => $order->ready_at = now(),
-                OrderStatus::Delivered, OrderStatus::PickedUp => $this->complete($order, $actor),
+                OrderStatus::PickedUp => $this->complete($order, $actor),
                 OrderStatus::Rejected, OrderStatus::Cancelled => $this->cancel($order, $actor, $note),
                 default => null,
             };
@@ -106,21 +99,12 @@ class OrderWorkflowService
             ]);
         });
 
-        $order->load(['store', 'driver', 'delivery']);
+        $order->load('store');
         $this->notifications->orderStatusChanged($order);
         event(new OrderStatusChanged($order, $from->value, $to->value));
         ActivityLogger::log('order.'.$to->value, "Order {$order->order_number}: {$from->label()} → {$to->label()}", $order);
 
-        // Delivery orders: release to drivers when food is ready (if the store did not already).
-        if ($to === OrderStatus::Ready && $order->isDelivery()) {
-            if ($order->delivery->status === DeliveryStatus::Pending) {
-                $this->deliveries->request($order, $actor);
-            } elseif ($order->delivery->status === DeliveryStatus::Assigned) {
-                $this->transition($order, OrderStatus::DriverAssigned, $actor, 'Driver already assigned');
-            }
-        }
-
-        return $order->fresh(['items', 'store', 'driver', 'delivery', 'statusLogs']);
+        return $order->fresh(['items', 'store', 'statusLogs']);
     }
 
     private function complete(Order $order, ?User $actor): void
@@ -163,11 +147,6 @@ class OrderWorkflowService
             if ($product && $product->stock_quantity !== null) {
                 $product->increment('stock_quantity', $item->quantity);
             }
-        }
-
-        if ($delivery = $order->delivery) {
-            $delivery->update(['status' => DeliveryStatus::Cancelled, 'cancelled_at' => now()]);
-            $delivery->statusLogs()->create(['status' => 'cancelled', 'changed_by' => $actor?->id, 'note' => $reason]);
         }
     }
 }

@@ -24,11 +24,6 @@ class Building extends Model
         return $this->belongsTo(Faculty::class);
     }
 
-    public function floors(): HasMany
-    {
-        return $this->hasMany(Floor::class)->orderBy('number');
-    }
-
     public function stores(): HasMany
     {
         return $this->hasMany(Store::class);

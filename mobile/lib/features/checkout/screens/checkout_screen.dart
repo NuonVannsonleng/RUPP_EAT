@@ -10,12 +10,10 @@ import '../../../core/widgets/common.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../orders/data/order_repository.dart';
 import '../../stores/data/catalog_repository.dart';
-import '../models/campus.dart';
 import 'order_placed_screen.dart';
 import 'payment_screen.dart';
-import 'pick_building_screen.dart';
 
-/// 1. Delivery or pickup  2. Confirm order  3. Payment method (cash, KHQR or card)  → Place order
+/// 1. Pickup details  2. Confirm order  3. Payment method (cash, KHQR or card)  → Place order
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -27,18 +25,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   // One key per checkout attempt: retries / double taps return the same order.
   final String _idempotencyKey = List.generate(16, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 
-  List<Faculty> _campus = [];
   PublicSettings? _settings;
   bool _loadingSetup = true;
   String? _setupError;
 
-  String _method = 'delivery';
   String _pay = 'cash'; // cash | khqr | card
-  Faculty? _faculty;
-  Building? _building;
-  Floor? _floor;
-  Classroom? _classroom;
-  final _instructions = TextEditingController();
   final _note = TextEditingController();
   bool _placing = false;
 
@@ -50,7 +41,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   @override
   void dispose() {
-    _instructions.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -62,11 +52,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
     final repo = context.read<CatalogRepository>();
     try {
-      final results = await Future.wait([repo.campus(), repo.settings()]);
-      _campus = results[0] as List<Faculty>;
-      _settings = results[1] as PublicSettings;
-      if (!_settings!.deliveryEnabled) _method = 'pickup';
-      if (mounted) await context.read<CartProvider>().setFulfillment(_method);
+      _settings = await repo.settings();
     } on ApiException catch (e) {
       _setupError = e.message;
     } finally {
@@ -74,23 +60,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
-  Future<void> _setMethod(String m) async {
-    setState(() => _method = m);
-    await context.read<CartProvider>().setFulfillment(m);
-  }
-
   Future<void> _placeOrder() async {
-    if (_method == 'delivery' && _classroom == null) {
-      showSnack(context, 'Please choose your faculty, building, floor and classroom.', error: true);
-      return;
-    }
     setState(() => _placing = true);
     try {
       final order = await context.read<OrderRepository>().place({
-        'fulfillment_method': _method,
-        'payment_method': _pay == 'cash' ? (_method == 'delivery' ? 'cash_on_delivery' : 'cash_on_pickup') : _pay,
-        'classroom_id': _classroom?.id,
-        'delivery_instructions': _instructions.text.trim(),
+        'payment_method': _pay == 'cash' ? 'cash_on_pickup' : _pay,
         'customer_note': _note.text.trim(),
       }, _idempotencyKey);
       if (!mounted) return;
@@ -121,24 +95,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
                   StepCard(
                     step: 1,
-                    title: 'Delivery or pickup',
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      SegmentedButton<String>(
-                        segments: [
-                          ButtonSegment(
-                            value: 'delivery',
-                            enabled: _settings?.deliveryEnabled ?? true,
-                            icon: const Icon(Icons.meeting_room_outlined),
-                            label: const Text('Classroom delivery'),
-                          ),
-                          const ButtonSegment(value: 'pickup', icon: Icon(Icons.storefront_outlined), label: Text('Self-pickup')),
-                        ],
-                        selected: {_method},
-                        onSelectionChanged: (s) => _setMethod(s.first),
-                      ),
-                      const SizedBox(height: 14),
-                      if (_method == 'delivery') ..._deliveryFields() else _pickupInfo(cart.store?.name, cart.store?.location),
-                    ]),
+                    title: 'Pick up your order',
+                    child: _pickupInfo(cart.store?.name, cart.store?.location),
                   ),
                   const SizedBox(height: 12),
                   StepCard(
@@ -172,8 +130,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     step: 3,
                     title: 'Payment method',
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      _payOption('cash', Icons.payments_outlined, _method == 'delivery' ? 'Cash on delivery' : 'Cash on pickup',
-                          'Pay when you get your food', true),
+                      _payOption('cash', Icons.payments_outlined, 'Cash on pickup', 'Pay at the store when you collect your food', true),
                       _payOption('khqr', Icons.qr_code_2_rounded, 'KHQR', 'Scan with ABA, ACLEDA, Wing or any KHQR bank app',
                           _settings?.khqrAvailable == true),
                       _payOption('card', Icons.credit_card_rounded, 'Credit / debit card', 'Visa, Mastercard, UnionPay, JCB',
@@ -191,9 +148,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(children: [
-                        _row('Subtotal', money(cart.subtotal)),
-                        _row(_method == 'delivery' ? 'Delivery fee' : 'Pickup', cart.deliveryFee == 0 ? 'Free' : money(cart.deliveryFee)),
-                        const Divider(height: 22),
                         _row('Total', money(cart.total), total: true),
                       ]),
                     ),
@@ -208,7 +162,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const SizedBox(height: 8),
                   Text(
                     _pay == 'cash'
-                        ? 'You pay in cash when you receive your food.'
+                        ? 'You pay in cash when you pick up your food.'
                         : 'Your order goes to the store as soon as the payment is confirmed.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
@@ -216,61 +170,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ]),
     );
   }
-
-  Future<void> _pickOnMap() async {
-    final id = await Navigator.push<String>(context, MaterialPageRoute(builder: (_) => PickBuildingScreen(initialBuildingId: _building?.id)));
-    if (id == null || !mounted) return;
-    for (final f in _campus) {
-      for (final b in f.buildings) {
-        if (b.id == id) {
-          setState(() {
-            _faculty = f;
-            _building = b;
-            _floor = b.floors.length == 1 ? b.floors.first : null;
-            _classroom = null;
-          });
-          return;
-        }
-      }
-    }
-  }
-
-  List<Widget> _deliveryFields() => [
-        OutlinedButton.icon(
-          onPressed: _pickOnMap,
-          icon: const Icon(Icons.map_rounded),
-          label: Text(_building == null ? 'Pick your building on the campus map' : 'Change building on map (${_building!.code})'),
-        ),
-        const SizedBox(height: 12),
-        _dropdown<Faculty>('Faculty', _faculty, _campus, (f) => f.name, (f) => setState(() {
-              _faculty = f;
-              _building = f != null && f.buildings.length == 1 ? f.buildings.first : null;
-              _floor = null;
-              _classroom = null;
-            })),
-        _dropdown<Building>('Building', _building, _faculty?.buildings ?? [], (b) => b.name, (b) => setState(() {
-              _building = b;
-              _floor = null;
-              _classroom = null;
-            })),
-        Row(children: [
-          Expanded(
-            child: _dropdown<Floor>('Floor', _floor, _building?.floors ?? [], (f) => f.label, (f) => setState(() {
-                  _floor = f;
-                  _classroom = null;
-                })),
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: _dropdown<Classroom>('Classroom', _classroom, _floor?.classrooms ?? [], (c) => c.name, (c) => setState(() => _classroom = c))),
-        ]),
-        TextField(
-          controller: _instructions,
-          maxLength: 300,
-          maxLines: 2,
-          minLines: 1,
-          decoration: const InputDecoration(hintText: 'Instructions (e.g. Please call me when you arrive)', prefixIcon: Icon(Icons.info_outline_rounded), counterText: ''),
-        ),
-      ];
 
   Widget _pickupInfo(String? store, String? location) => Container(
         padding: const EdgeInsets.all(14),
@@ -287,19 +186,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ]),
           ),
         ]),
-      );
-
-  Widget _dropdown<T>(String label, T? value, List<T> items, String Function(T) text, ValueChanged<T?> onChanged) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: DropdownButtonFormField<T>(
-          // New key whenever the parent selection changes, so the field resets.
-          key: ValueKey(Object.hash(label, value, identityHashCode(items))),
-          initialValue: value,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: label),
-          items: items.map((i) => DropdownMenuItem(value: i, child: Text(text(i), overflow: TextOverflow.ellipsis))).toList(),
-          onChanged: items.isEmpty ? null : onChanged,
-        ),
       );
 
   Widget _payOption(String value, IconData icon, String title, String subtitle, bool available) {

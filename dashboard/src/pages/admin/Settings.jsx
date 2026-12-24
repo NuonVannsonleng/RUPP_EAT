@@ -5,10 +5,6 @@ import { Card, ErrorState, PageHeader, PageLoader, Spinner, Toggle, useToast } f
 import { firstError } from '../../utils/format'
 
 const LABELS = {
-  delivery_fee: 'Delivery fee (USD)',
-  free_delivery_threshold: 'Free delivery from subtotal (USD, 0 = off)',
-  delivery_enabled: 'Classroom delivery enabled',
-  max_active_deliveries_per_driver: 'Max deliveries a driver can carry at once',
   min_order_amount: 'Minimum order subtotal (USD)',
   support_phone: 'Support phone',
   support_email: 'Support email',
@@ -40,7 +36,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="System settings" subtitle="Delivery fees and operational rules. Changes apply immediately to new orders." actions={<button className="btn-accent" onClick={save} disabled={saving}>{saving && <Spinner className="h-4 w-4 text-white" />}Save settings</button>} />
+      <PageHeader title="System settings" subtitle="Order rules and support contacts. Changes apply immediately to new orders." actions={<button className="btn-accent" onClick={save} disabled={saving}>{saving && <Spinner className="h-4 w-4 text-white" />}Save settings</button>} />
       <div className="grid gap-6 lg:grid-cols-2">
         {Object.entries(groups).map(([group, items]) => (
           <Card key={group} title={<span className="capitalize">{group}</span>}>
@@ -65,8 +61,8 @@ export default function SettingsPage() {
           </Card>
         ))}
         <Card title="Payments">
-          <p className="text-sm">Cash on delivery and cash on pickup are active. Payment is marked <b>paid</b> only when the driver or store confirms the hand-over.</p>
-          <p className="mt-3 text-sm text-muted">Bakong KHQR is prepared as a separate integration (<code>KHQR_ENABLED</code> in the backend <code>.env</code>). It stays disabled until real Bakong verification is connected, so no payment is ever marked successful without verification.</p>
+          <p className="text-sm">Cash on pickup is always available. It is marked <b>paid</b> only when the store confirms the pickup code.</p>
+          <p className="mt-3 text-sm text-muted">KHQR and card payments go through ABA PayWay once its keys are set in the backend <code>.env</code>. An online order reaches the store only after PayWay confirms the payment.</p>
         </Card>
       </div>
     </>

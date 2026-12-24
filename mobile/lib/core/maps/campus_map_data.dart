@@ -15,7 +15,6 @@ class CampusBuilding {
     this.zone,
     this.zoneId,
     this.officialMapNo,
-    required this.floorCount,
   });
 
   final String id;
@@ -26,7 +25,6 @@ class CampusBuilding {
   final String? zone;
   final String? zoneId;
   final int? officialMapNo;
-  final int floorCount;
 
   factory CampusBuilding.fromJson(Map<String, dynamic> j) => CampusBuilding(
         id: j['id'],
@@ -37,7 +35,6 @@ class CampusBuilding {
         zone: j['zone'],
         zoneId: j['zone_id'],
         officialMapNo: j['official_map_no'],
-        floorCount: (j['floors'] as List? ?? []).length,
       );
 }
 
@@ -76,13 +73,6 @@ class CampusMap {
   final List<CampusBuilding> buildings;
   final List<MapStore> stores;
   final String attribution;
-
-  CampusBuilding? building(String? id) {
-    for (final b in buildings) {
-      if (b.id == id) return b;
-    }
-    return null;
-  }
 
   /// Bounds with a small margin so markers at the edge stay visible.
   LatLngBounds get paddedBounds => LatLngBounds(

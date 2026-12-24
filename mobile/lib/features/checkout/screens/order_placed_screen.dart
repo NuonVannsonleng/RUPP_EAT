@@ -36,8 +36,8 @@ class OrderPlacedScreen extends StatelessWidget {
                 child: Column(children: [
                   _row('Order number', order.number),
                   _row('Total', money(order.total)),
-                  _row(order.isDelivery ? 'Deliver to' : 'Pick up at', order.isDelivery ? (order.location?.short ?? '') : (order.storeName ?? '')),
-                  if (order.pickupCode != null && !order.isDelivery) ...[
+                  _row('Pick up at', order.storeName ?? ''),
+                  if (order.pickupCode != null) ...[
                     const Divider(height: 24),
                     const Text('Pickup code', style: TextStyle(color: AppColors.textMuted)),
                     const SizedBox(height: 4),

@@ -7,7 +7,6 @@ import Login from './pages/Login'
 import ApplyStore from './pages/ApplyStore'
 import AdminDashboard from './pages/admin/AdminDashboard'
 import Users from './pages/admin/Users'
-import Drivers from './pages/admin/Drivers'
 import Stores from './pages/admin/Stores'
 import Applications from './pages/admin/Applications'
 import AdminOrders from './pages/admin/AdminOrders'
@@ -52,7 +51,6 @@ export default function App() {
         <Route path="orders" element={<AdminOrders />} />
         <Route path="support" element={<Support />} />
         <Route path="users" element={<Users />} />
-        <Route path="drivers" element={<Drivers />} />
         <Route path="stores" element={<Stores />} />
         <Route path="applications" element={<Applications />} />
         <Route path="campus" element={<Campus />} />

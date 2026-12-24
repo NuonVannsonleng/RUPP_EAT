@@ -16,8 +16,6 @@ class UpdateProfileRequest extends FormRequest
             'email' => ['sometimes', 'required', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($id)],
             'phone' => ['sometimes', 'required', 'string', 'regex:/^\+?[0-9 ]{8,15}$/'],
             'avatar' => ['sometimes', 'image', 'max:2048'],
-            'vehicle_type' => ['sometimes', 'in:motorbike,bicycle,walking'],
-            'plate_number' => ['sometimes', 'nullable', 'string', 'max:30'],
         ];
     }
 }

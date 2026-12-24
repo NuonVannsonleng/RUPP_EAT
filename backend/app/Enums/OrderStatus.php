@@ -9,9 +9,6 @@ enum OrderStatus: string
     case Accepted = 'accepted';
     case Preparing = 'preparing';
     case Ready = 'ready';
-    case DriverAssigned = 'driver_assigned';
-    case OnTheWay = 'on_the_way';
-    case Delivered = 'delivered';
     case PickedUp = 'picked_up';
     case Rejected = 'rejected';
     case Cancelled = 'cancelled';
@@ -19,22 +16,17 @@ enum OrderStatus: string
     /** Statuses after which nothing can change. */
     public function isFinal(): bool
     {
-        return in_array($this, [self::Delivered, self::PickedUp, self::Rejected, self::Cancelled], true);
+        return in_array($this, [self::PickedUp, self::Rejected, self::Cancelled], true);
     }
 
     public function isCompleted(): bool
     {
-        return in_array($this, [self::Delivered, self::PickedUp], true);
+        return $this === self::PickedUp;
     }
 
     public static function active(): array
     {
-        return [self::Pending, self::Accepted, self::Preparing, self::Ready, self::DriverAssigned, self::OnTheWay];
-    }
-
-    public static function completed(): array
-    {
-        return [self::Delivered, self::PickedUp];
+        return [self::Pending, self::Accepted, self::Preparing, self::Ready];
     }
 
     public function label(): string
@@ -44,10 +36,7 @@ enum OrderStatus: string
             self::Pending => 'Pending confirmation',
             self::Accepted => 'Accepted',
             self::Preparing => 'Preparing',
-            self::Ready => 'Ready',
-            self::DriverAssigned => 'Driver assigned',
-            self::OnTheWay => 'On the way',
-            self::Delivered => 'Delivered',
+            self::Ready => 'Ready for pickup',
             self::PickedUp => 'Picked up',
             self::Rejected => 'Rejected',
             self::Cancelled => 'Cancelled',

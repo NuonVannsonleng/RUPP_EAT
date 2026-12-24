@@ -29,29 +29,12 @@ class TimelineEntry {
   final String? note;
 }
 
-/// Campus destination snapshot stored on the order.
-class DeliveryLocation {
-  DeliveryLocation(this.raw);
-  final Map<String, dynamic> raw;
-
-  String? get faculty => raw['faculty'];
-  String get building => raw['building'] ?? '';
-  String get room => raw['room'] ?? '';
-  String get floor => raw['floor_label'] ?? (raw['floor'] != null ? 'Floor ${raw['floor']}' : '');
-
-  String get short => '$building · $room';
-  double? get latitude => (raw['latitude'] as num?)?.toDouble();
-  double? get longitude => (raw['longitude'] as num?)?.toDouble();
-  String get full => [faculty, building, floor, room].whereType<String>().where((s) => s.isNotEmpty).join(' › ');
-}
-
 class Order {
   Order({
     required this.id,
     required this.number,
     required this.status,
     required this.statusLabel,
-    required this.fulfillment,
     required this.paymentMethod,
     required this.paymentMethodLabel,
     required this.paymentStatus,
@@ -59,10 +42,7 @@ class Order {
     this.needsPayment = false,
     this.isTestPayment = false,
     required this.subtotal,
-    required this.deliveryFee,
     required this.total,
-    this.location,
-    this.instructions,
     this.pickupCode,
     this.cancelReason,
     required this.canCancel,
@@ -75,9 +55,6 @@ class Order {
     this.storeLogo,
     this.storePhone,
     this.storeLocation,
-    this.driverName,
-    this.driverPhone,
-    this.deliveryStatus,
     this.createdAt,
     required this.itemCount,
   });
@@ -86,7 +63,6 @@ class Order {
   final String number;
   final String status;
   final String statusLabel;
-  final String fulfillment;
   final String paymentMethod;
   final String paymentMethodLabel;
   final String paymentStatus;
@@ -94,10 +70,7 @@ class Order {
   final bool needsPayment;
   final bool isTestPayment;
   final double subtotal;
-  final double deliveryFee;
   final double total;
-  final DeliveryLocation? location;
-  final String? instructions;
   final String? pickupCode;
   final String? cancelReason;
   final bool canCancel;
@@ -110,16 +83,12 @@ class Order {
   final String? storeLogo;
   final String? storePhone;
   final String? storeLocation;
-  final String? driverName;
-  final String? driverPhone;
-  final String? deliveryStatus;
   final DateTime? createdAt;
   final int itemCount;
 
-  bool get isDelivery => fulfillment == 'delivery';
   bool get isOnlinePayment => paymentMethod == 'khqr' || paymentMethod == 'card';
-  bool get isActive => !['delivered', 'picked_up', 'cancelled', 'rejected'].contains(status);
-  bool get isCompleted => status == 'delivered' || status == 'picked_up';
+  bool get isActive => !['picked_up', 'cancelled', 'rejected'].contains(status);
+  bool get isCompleted => status == 'picked_up';
   bool get isCancelled => status == 'cancelled' || status == 'rejected';
 
   DateTime? timeOf(String s) {
@@ -131,14 +100,12 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> j) {
     final store = (j['store'] as Map?)?.cast<String, dynamic>();
-    final driver = (j['driver'] as Map?)?.cast<String, dynamic>();
     final items = (j['items'] as List? ?? []).map((e) => OrderItem.fromJson((e as Map).cast())).toList();
     return Order(
       id: j['id'],
       number: j['order_number'] ?? '',
       status: j['status'] ?? 'pending',
       statusLabel: j['status_label'] ?? '',
-      fulfillment: j['fulfillment_method'] ?? 'pickup',
       paymentMethod: j['payment_method'] ?? '',
       paymentMethodLabel: j['payment_method_label'] ?? '',
       paymentStatus: j['payment_status'] ?? 'unpaid',
@@ -146,10 +113,7 @@ class Order {
       needsPayment: j['needs_payment'] == true,
       isTestPayment: j['is_test_payment'] == true,
       subtotal: toDouble(j['subtotal']),
-      deliveryFee: toDouble(j['delivery_fee']),
       total: toDouble(j['total']),
-      location: j['delivery_location'] is Map ? DeliveryLocation((j['delivery_location'] as Map).cast()) : null,
-      instructions: j['delivery_instructions'],
       pickupCode: j['pickup_code'],
       cancelReason: j['cancel_reason'],
       canCancel: j['can_cancel'] == true,
@@ -165,9 +129,6 @@ class Order {
       storeLogo: store?['logo_url'],
       storePhone: store?['phone'],
       storeLocation: [store?['building'], store?['location_note']].whereType<String>().join(' · '),
-      driverName: driver?['name'],
-      driverPhone: driver?['phone'],
-      deliveryStatus: (j['delivery'] as Map?)?['status'],
       createdAt: parseDate(j['created_at']),
       itemCount: j['item_count'] != null ? toInt(j['item_count']) : items.fold(0, (s, i) => s + i.quantity),
     );

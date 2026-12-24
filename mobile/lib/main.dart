@@ -10,8 +10,6 @@ import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/cart/data/cart_repository.dart';
 import 'features/cart/providers/cart_provider.dart';
-import 'features/driver/data/driver_repository.dart';
-import 'features/driver/services/location_reporter.dart';
 import 'features/notifications/providers/notification_provider.dart';
 import 'features/orders/data/order_repository.dart';
 import 'features/stores/data/catalog_repository.dart';
@@ -26,7 +24,6 @@ Future<void> main() async {
   final api = ApiClient(tokens);
   final authRepo = AuthRepository(api);
   final orderRepo = OrderRepository(api);
-  final driverRepo = DriverRepository(api);
 
   runApp(MultiProvider(
     providers: [
@@ -35,9 +32,7 @@ Future<void> main() async {
       Provider.value(value: authRepo),
       Provider(create: (_) => CatalogRepository(api)),
       Provider.value(value: orderRepo),
-      Provider.value(value: driverRepo),
       Provider(create: (_) => CampusMapRepository(api)),
-      ChangeNotifierProvider(create: (_) => DriverLocationReporter(driverRepo)),
       ChangeNotifierProvider(create: (_) => AuthProvider(authRepo, tokens, push, api)..bootstrap()),
       ChangeNotifierProvider(create: (_) => CartProvider(CartRepository(api))),
       ChangeNotifierProvider(create: (_) => NotificationProvider(orderRepo)),

@@ -8,8 +8,6 @@ import 'core/widgets/common.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/screens/login_screen.dart';
 import 'features/cart/providers/cart_provider.dart';
-import 'features/driver/screens/driver_shell.dart';
-import 'features/driver/services/location_reporter.dart';
 import 'features/notifications/providers/notification_provider.dart';
 import 'shell/customer_shell.dart';
 
@@ -30,7 +28,7 @@ class RuppEatApp extends StatelessWidget {
   }
 }
 
-/// Picks the interface by role: customers get the ordering app, drivers the driver app.
+/// Shows the login screen or the ordering app, depending on the session.
 class _AuthGate extends StatefulWidget {
   const _AuthGate();
 
@@ -61,11 +59,10 @@ class _AuthGateState extends State<_AuthGate> {
     context.read<CampusMapRepository>().clear();
     if (auth.status == AuthStatus.authenticated) {
       notifications.start();
-      if (auth.user!.isCustomer) context.read<CartProvider>().load().catchError((_) {});
+      context.read<CartProvider>().load().catchError((_) {});
     } else {
       notifications.stop();
       context.read<CartProvider>().resetLocal();
-      context.read<DriverLocationReporter>().stop(); // never keep sharing GPS after logout
     }
   }
 
@@ -87,7 +84,7 @@ class _AuthGateState extends State<_AuthGate> {
       case AuthStatus.unauthenticated:
         return const LoginScreen();
       case AuthStatus.authenticated:
-        return auth.user!.isDriver ? const DriverShell() : const CustomerShell();
+        return const CustomerShell();
     }
   }
 }

@@ -11,7 +11,6 @@ use App\Http\Resources\CartResource;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\CartService;
-use App\Services\DeliveryService;
 use App\Services\OrderService;
 use App\Services\OrderWorkflowService;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,21 +27,20 @@ class OrderController extends Controller
 
     /**
      * GET /api/orders — scoped by role:
-     * customer = own orders, driver = assigned, store owner = own stores, admin = all.
-     * Filters: status (comma list | active | completed | cancelled), store_id, fulfillment_method,
+     * customer = own orders, store owner = own stores, admin = all.
+     * Filters: status (comma list | active | completed | cancelled), store_id, payment_status,
      *          date_from, date_to, search (order number / customer name).
      */
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
 
-        $query = Order::query()->with(['store.building', 'items.product', 'customer', 'driver', 'delivery', 'payments']);
+        $query = Order::query()->with(['store.building', 'items.product', 'customer', 'payments']);
         match (true) {
             $user->isAdmin() => null,
             // Stores never see an order before it is paid (KHQR / card) or placed (cash).
             $user->hasRole(RoleName::StoreOwner) => $query->whereIn('store_id', $user->managedStoreIds())
                 ->where('status', '!=', OrderStatus::AwaitingPayment->value),
-            $user->hasRole(RoleName::Driver) => $query->where('driver_id', $user->id),
             default => $query->where('customer_id', $user->id),
         };
 
@@ -56,7 +54,7 @@ class OrderController extends Controller
         $this->authorize('view', $order);
 
         return $this->ok(new OrderResource($order->load([
-            'items.product', 'store.building', 'customer', 'driver', 'delivery', 'statusLogs', 'reviews', 'payments',
+            'items.product', 'store.building', 'customer', 'statusLogs', 'reviews', 'payments',
         ])));
     }
 
@@ -69,7 +67,7 @@ class OrderController extends Controller
         }
 
         [$order, $created] = $this->orders->place($request->user(), $request->validated(), $key);
-        $resource = new OrderResource($order->load(['items.product', 'store.building', 'delivery', 'statusLogs']));
+        $resource = new OrderResource($order->load(['items.product', 'store.building', 'statusLogs']));
 
         return $created
             ? $this->created($resource, $order->status === OrderStatus::AwaitingPayment
@@ -97,15 +95,6 @@ class OrderController extends Controller
         $order = $this->workflow->updateByStore($order, $to, $user, $request->validated());
 
         return $this->ok(new OrderResource($order->load(['customer', 'items.product'])), "Order is now {$order->status->label()}.");
-    }
-
-    /** POST /api/orders/{id}/request-driver — store releases a delivery order to drivers. */
-    public function requestDriver(Request $request, Order $order, DeliveryService $deliveries): JsonResponse
-    {
-        $this->authorize('manage', $order);
-        $deliveries->request($order->load('delivery'), $request->user());
-
-        return $this->ok(new OrderResource($order->fresh(['delivery', 'driver', 'customer', 'items.product', 'store'])), 'Looking for a driver.');
     }
 
     /** POST /api/orders/{id}/reorder — put the same items back into the cart. */
@@ -140,15 +129,13 @@ class OrderController extends Controller
             ->when($request->status, function ($q, $status) {
                 return match ($status) {
                     'active' => $q->whereIn('status', [OrderStatus::AwaitingPayment->value, ...array_map(fn ($s) => $s->value, OrderStatus::active())]),
-                    'completed' => $q->whereIn('status', ['delivered', 'picked_up']),
+                    'completed' => $q->where('status', OrderStatus::PickedUp->value),
                     'cancelled' => $q->whereIn('status', ['cancelled', 'rejected']),
                     default => $q->whereIn('status', explode(',', $status)),
                 };
             })
             ->when($request->store_id, fn ($q, $id) => $q->where('store_id', $id))
             ->when($request->customer_id, fn ($q, $id) => $q->where('customer_id', $id))
-            ->when($request->driver_id, fn ($q, $id) => $q->where('driver_id', $id))
-            ->when($request->fulfillment_method, fn ($q, $m) => $q->where('fulfillment_method', $m))
             ->when($request->payment_status, fn ($q, $p) => $q->whereIn('payment_status', $p === 'unpaid' ? ['unpaid', 'pending'] : [$p]))
             ->when($request->date_from, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
             ->when($request->date_to, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))

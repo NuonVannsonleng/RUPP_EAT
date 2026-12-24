@@ -14,7 +14,7 @@ import '../../cart/providers/cart_provider.dart';
 import '../../profile/screens/support_screen.dart';
 import '../data/order_repository.dart';
 import '../models/order.dart';
-import '../widgets/order_tracking_map.dart';
+import '../widgets/pickup_map.dart';
 import '../../checkout/screens/payment_screen.dart';
 import 'review_screen.dart';
 
@@ -126,14 +126,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       const SizedBox(height: 12),
                     ],
                     if (o.isActive && !o.needsPayment) ...[
-                      OrderTrackingMap(orderId: o.id, active: o.isDelivery),
+                      PickupMap(order: o),
                       const SizedBox(height: 12),
                     ],
                     if (!o.isCancelled) _tracker(o),
                     if (o.isCancelled && o.cancelReason != null)
                       Card(child: ListTile(leading: const Icon(Icons.info_outline, color: AppColors.danger), title: const Text('Reason'), subtitle: Text(o.cancelReason!))),
                     const SizedBox(height: 12),
-                    _fulfilmentCard(o),
+                    _pickupCard(o),
                     const SizedBox(height: 12),
                     _itemsCard(o),
                     const SizedBox(height: 16),
@@ -172,10 +172,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'pending' => 'Waiting for ${o.storeName} to confirm your order.',
       'accepted' => '${o.storeName} accepted your order.',
       'preparing' => 'Your food is being prepared.',
-      'ready' => o.isDelivery ? 'Food is ready. Finding a driver for you…' : 'Ready! Show your pickup code at the store.',
-      'driver_assigned' => '${o.driverName ?? 'Your driver'} is picking up your food.',
-      'on_the_way' => o.deliveryStatus == 'arriving' ? 'Your driver is arriving at ${o.location?.room ?? 'your classroom'}!' : 'On the way to ${o.location?.short ?? 'you'}.',
-      'delivered' => 'Delivered. Enjoy your meal!',
+      'ready' => 'Ready! Show your pickup code at the store.',
       'picked_up' => 'Picked up. Enjoy your meal!',
       'rejected' => 'The store could not accept this order.',
       'cancelled' => 'This order was cancelled.',
@@ -198,7 +195,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Text(subtitle, style: TextStyle(color: o.isCancelled ? AppColors.text : Colors.white70)),
           ]),
         ),
-        if (!o.isDelivery && o.pickupCode != null && !o.isCancelled)
+        if (o.pickupCode != null && !o.isCancelled)
           Column(children: [
             Text('CODE', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.w800)),
             Text(o.pickupCode!, style: const TextStyle(color: AppColors.accentYellow, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 2)),
@@ -207,25 +204,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  /// Vertical step tracker. Steps differ for delivery vs pickup.
+  /// Vertical step tracker.
   Widget _tracker(Order o) {
-    final steps = o.isDelivery
-        ? [
-            ('pending', 'Order placed'),
-            ('accepted', 'Accepted by store'),
-            ('preparing', 'Preparing'),
-            ('ready', 'Waiting for driver'),
-            ('driver_assigned', 'Driver assigned'),
-            ('on_the_way', 'On the way'),
-            ('delivered', 'Delivered'),
-          ]
-        : [
-            ('pending', 'Order placed'),
-            ('accepted', 'Accepted by store'),
-            ('preparing', 'Preparing'),
-            ('ready', 'Ready for pickup'),
-            ('picked_up', 'Picked up'),
-          ];
+    const steps = [
+      ('pending', 'Order placed'),
+      ('accepted', 'Accepted by store'),
+      ('preparing', 'Preparing'),
+      ('ready', 'Ready for pickup'),
+      ('picked_up', 'Picked up'),
+    ];
     final order = steps.map((s) => s.$1).toList();
     final current = order.indexOf(o.status);
 
@@ -283,32 +270,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _fulfilmentCard(Order o) => Card(
+  Widget _pickupCard(Order o) => Card(
         child: Column(children: [
-          if (o.isDelivery) ...[
-            ListTile(
-              leading: const CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(Icons.meeting_room_rounded, color: AppColors.primary)),
-              title: Text(o.location?.short ?? 'Classroom', style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text([o.location?.full, o.instructions].whereType<String>().where((s) => s.isNotEmpty).join('\n')),
-              isThreeLine: o.instructions != null,
-            ),
-            if (o.driverName != null) ...[
-              const Divider(indent: 16, endIndent: 16),
-              ListTile(
-                leading: const CircleAvatar(backgroundColor: AppColors.accentSoft, child: Icon(Icons.delivery_dining_rounded, color: AppColors.accent)),
-                title: Text(o.driverName!, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Your driver'),
-                trailing: o.driverPhone == null || !o.isActive
-                    ? null
-                    : IconButton.filled(style: IconButton.styleFrom(backgroundColor: AppColors.success), onPressed: () => _call(o.driverPhone), icon: const Icon(Icons.call_rounded)),
-              ),
-            ],
-          ] else
-            ListTile(
-              leading: const CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(Icons.storefront_rounded, color: AppColors.primary)),
-              title: Text('Pick up at ${o.storeName}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(o.storeLocation ?? ''),
-            ),
+          ListTile(
+            leading: const CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(Icons.storefront_rounded, color: AppColors.primary)),
+            title: Text('Pick up at ${o.storeName}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(o.storeLocation ?? ''),
+          ),
           const Divider(indent: 16, endIndent: 16),
           ListTile(
             leading: AppNetworkImage(o.storeLogo, width: 40, height: 40, radius: 20, icon: Icons.storefront_rounded),
@@ -339,8 +307,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ]),
               ),
             const Divider(height: 22),
-            _line('Subtotal', money(o.subtotal)),
-            _line(o.isDelivery ? 'Delivery fee' : 'Pickup', o.deliveryFee == 0 ? 'Free' : money(o.deliveryFee)),
+            // Only orders from before the app became pickup only.
+            if (o.total > o.subtotal) _line('Past delivery fee', money(o.total - o.subtotal)),
             _line('Total', money(o.total), bold: true),
             const SizedBox(height: 6),
             _line('Payment', '${o.paymentMethodLabel}${o.isTestPayment ? ' (TEST)' : ''} · ${o.paymentStatusLabel.isNotEmpty ? o.paymentStatusLabel : o.paymentStatus}'),

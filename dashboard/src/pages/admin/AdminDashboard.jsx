@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Bike, ClipboardList, DollarSign, FileCheck2, GraduationCap, Store, Truck, Users } from 'lucide-react'
+import { ClipboardList, DollarSign, FileCheck2, GraduationCap, Store, Timer, Users } from 'lucide-react'
 import { useApi } from '../../hooks/useApi'
 import { Card, ErrorState, PageHeader, PageLoader, StatCard } from '../../components/ui'
 import { DonutChart, HBarChart, RevenueChart } from '../../components/charts'
@@ -19,11 +19,10 @@ export default function AdminDashboard() {
         <StatCard label="Total users" value={number(t.users)} hint={`${t.customers} customers · ${t.store_owners} store owners`} icon={Users} />
         <StatCard label="Students & staff" value={number(t.students + t.lecturers + t.staff)} hint={`${t.students} students · ${t.lecturers} lecturers · ${t.staff} staff`} icon={GraduationCap} tone="violet" />
         <StatCard label="Stores" value={t.stores} hint={`${t.active_stores} active`} icon={Store} tone="accent" />
-        <StatCard label="Drivers" value={t.drivers} hint={`${data.online_drivers} online now`} icon={Bike} tone="green" />
         <StatCard label="Total orders" value={number(t.orders)} hint={`${data.today.total_orders} today`} icon={ClipboardList} />
         <StatCard label="Total revenue" value={money(t.revenue)} hint={`${money(data.today.revenue)} today`} icon={DollarSign} tone="green" />
-        <StatCard label="Active deliveries" value={data.active_deliveries} hint={`${data.active_orders} active orders`} icon={Truck} tone="accent" />
-        <StatCard label="Pending reviews" value={data.pending_store_applications + data.pending_driver_verifications} hint={`${data.pending_store_applications} stores · ${data.pending_driver_verifications} drivers`} icon={FileCheck2} tone="red" />
+        <StatCard label="Active orders" value={data.active_orders} hint="Not picked up yet" icon={Timer} tone="accent" />
+        <StatCard label="Store applications" value={data.pending_store_applications} hint="Waiting for review" icon={FileCheck2} tone="red" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

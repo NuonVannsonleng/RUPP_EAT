@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Bike, Building2, ClipboardList, FileCheck2, LayoutDashboard, LifeBuoy, Megaphone, Settings, Store, Tags, Users } from 'lucide-react'
+import { Activity, BarChart3, Building2, ClipboardList, FileCheck2, LayoutDashboard, LifeBuoy, Megaphone, Settings, Store, Tags, Users } from 'lucide-react'
 import Shell from './Shell'
 import { useApi } from '../hooks/useApi'
 import { Badge } from '../components/ui'
@@ -18,7 +18,6 @@ export default function AdminLayout() {
     ] },
     { title: 'People & stores', items: [
       { to: '/admin/users', label: 'Users', icon: Users },
-      { to: '/admin/drivers', label: 'Drivers', icon: Bike, badge: data?.pending_driver_verifications },
       { to: '/admin/stores', label: 'Stores', icon: Store },
       { to: '/admin/applications', label: 'Store applications', icon: FileCheck2, badge: data?.pending_store_applications },
     ] },
@@ -38,8 +37,7 @@ export default function AdminLayout() {
       roleLabel="Administrator"
       headerRight={
         <div className="flex items-center gap-2 text-sm">
-          {data && <Badge tone="green">{data.online_drivers} drivers online</Badge>}
-          {data && <Badge tone="orange">{data.active_deliveries} active deliveries</Badge>}
+          {data && <Badge tone="orange">{data.active_orders} active orders</Badge>}
         </div>
       }
     />

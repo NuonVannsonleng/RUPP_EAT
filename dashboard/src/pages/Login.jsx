@@ -43,13 +43,13 @@ export default function Login() {
         <div className="relative max-w-md">
           <p className="mb-3 text-2xl font-black tracking-wide">RUPP <span className="text-accent-400">Eat</span></p>
           <h1 className="text-4xl font-extrabold leading-tight">Campus food, managed in one place.</h1>
-          <p className="mt-4 text-white/75">Royal University of Phnom Penh stores and administrators manage menus, orders, classroom deliveries and reports here.</p>
+          <p className="mt-4 text-white/75">Royal University of Phnom Penh stores and administrators manage menus, orders and reports here.</p>
           <div className="mt-8 grid gap-3 text-sm">
             <div className="flex items-center gap-3 rounded-xl bg-white/10 p-3"><ShieldCheck className="h-5 w-5 text-accent-400" /> Administrators: platform, users, stores, campus</div>
             <div className="flex items-center gap-3 rounded-xl bg-white/10 p-3"><Store className="h-5 w-5 text-accent-400" /> Store owners: menu, live orders, sales</div>
           </div>
         </div>
-        <p className="relative text-xs text-white/50">Students, lecturers, staff and drivers use the RUPP Eat mobile app.</p>
+        <p className="relative text-xs text-white/50">Students, lecturers and staff use the RUPP Eat mobile app.</p>
       </div>
 
       <div className="flex items-center justify-center p-6">

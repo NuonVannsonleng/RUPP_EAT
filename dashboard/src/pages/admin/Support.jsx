@@ -7,7 +7,7 @@ import { OrderActions } from '../store/StoreOrders'
 import { ConfirmDialog, DataTable, EmptyState, PageHeader, Pagination, StatusBadge, Tabs, useToast } from '../../components/ui'
 import { dateTime, firstError, money } from '../../utils/format'
 
-/** Support tickets and order disputes from customers and drivers. */
+/** Support tickets and order disputes from customers. */
 export default function Support() {
   const [status, setStatus] = useState('open')
   const [page, setPage] = useState(1)
