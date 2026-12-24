@@ -32,7 +32,7 @@ class CustomerController extends Controller
     /** POST /api/favorites/{store} toggles. */
     public function toggleFavorite(Request $request, Store $store): JsonResponse
     {
-        $result = $request->user()->favorites()->toggle($store->id);
+        $result = $request->user()->favorites()->toggle([$store->id => ['id' => (string) \Illuminate\Support\Str::uuid7()]]);
         $isFavorite = ! empty($result['attached']);
 
         return $this->ok(['store_id' => $store->id, 'is_favorite' => $isFavorite],
