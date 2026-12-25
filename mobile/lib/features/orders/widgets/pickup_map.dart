@@ -43,7 +43,7 @@ class _PickupMapState extends State<PickupMap> {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
               child: Row(children: [
-                const Icon(Icons.map_outlined, color: AppColors.primary),
+                Icon(Icons.map_outlined, color: AppColors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(

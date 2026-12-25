@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../../maps/screens/campus_map_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../notifications/providers/notification_provider.dart';
@@ -33,7 +34,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refresh() async {
     final f = context.read<CatalogRepository>().home();
-    setState(() => _future = f);
+    setState(() {
+      _future = f;
+    });
     await f;
   }
 
@@ -51,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
               return CustomScrollView(slivers: [
                 SliverToBoxAdapter(child: _header(user.firstName, unread)),
                 if (snap.connectionState != ConnectionState.done)
-                  const SliverFillRemaining(child: LoadingView())
+                  const SliverToBoxAdapter(child: Skeleton.cards())
                 else if (snap.hasError)
                   SliverFillRemaining(child: ErrorView(message: snap.error.toString(), onRetry: _refresh))
                 else
@@ -75,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Badge(
               isLabelVisible: unread > 0,
               backgroundColor: AppColors.gold,
-              textColor: AppColors.text,
+              textColor: AppColors.primaryDark,
               label: Text('$unread'),
               child: const Icon(Icons.notifications_none_rounded, size: 28, color: Colors.white),
             ),
@@ -85,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
           RichText(
             text: TextSpan(style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white), children: [
               const TextSpan(text: 'Welcome back, '),
-              TextSpan(text: name, style: const TextStyle(color: AppColors.gold)),
+              TextSpan(text: name, style: TextStyle(color: AppColors.gold)),
             ]),
           ),
           const SizedBox(height: 2),
@@ -99,11 +102,11 @@ class _HomeScreenState extends State<HomeScreen> {
               margin: const EdgeInsets.only(right: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-              child: const Row(children: [
+              child: Row(children: [
                 Icon(Icons.location_on_rounded, color: AppColors.gold, size: 20),
-                SizedBox(width: 8),
-                Expanded(child: Text('Find food on the RUPP Campus I map', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-                Icon(Icons.chevron_right_rounded, color: Colors.white70),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('Find food on the RUPP Campus I map', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white70),
               ]),
             ),
           ),
@@ -117,10 +120,10 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             height: 50,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
-            child: const Row(children: [
+            decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.border)),
+            child: Row(children: [
               Icon(Icons.search_rounded, color: AppColors.textMuted),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Text('Search food, drinks or stores', style: TextStyle(color: AppColors.textMuted)),
             ]),
           ),
@@ -148,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverList.separated(
             itemCount: d.featuredStores.length,
             separatorBuilder: (_, __) => const SizedBox(height: 14),
-            itemBuilder: (_, i) => StoreCard(store: d.featuredStores[i]),
+            itemBuilder: (_, i) => Entrance(index: i, child: StoreCard(store: d.featuredStores[i])),
           ),
         ),
       ];
@@ -161,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Material(
-                color: AppColors.primary,
+                color: AppColors.brand,
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
@@ -169,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(children: [
-                      CircleAvatar(backgroundColor: Colors.white, child: Icon(style.icon, color: AppColors.primary)),
+                      LiveStatusIcon(status: o.status, icon: style.icon, color: AppColors.gold),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -177,8 +180,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           Text('${o.storeName} · ${o.number}', style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
                         ]),
                       ),
-                      const Text('Track', style: TextStyle(color: AppColors.accentYellow, fontWeight: FontWeight.w800)),
-                      const Icon(Icons.chevron_right_rounded, color: AppColors.accentYellow),
+                      Text('Track', style: TextStyle(color: AppColors.gold, fontWeight: FontWeight.w800)),
+                      Icon(Icons.chevron_right_rounded, color: AppColors.gold),
                     ]),
                   ),
                 ),
@@ -204,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   AppNetworkImage(a.imageUrl, radius: 0, icon: Icons.campaign_rounded),
                   Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [AppColors.primaryDark.withValues(alpha: 0.92), AppColors.primary.withValues(alpha: 0.35)]),
+                      gradient: LinearGradient(colors: [AppColors.primaryDark.withValues(alpha: 0.92), AppColors.brand.withValues(alpha: 0.35)]),
                     ),
                   ),
                   Padding(
@@ -212,8 +215,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: AppColors.accentYellow, borderRadius: BorderRadius.circular(6)),
-                        child: Text(a.isPromotion ? 'PROMO' : 'NEWS', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900)),
+                        decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(6)),
+                        child: Text(a.isPromotion ? 'PROMO' : 'NEWS', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: AppColors.primaryDark)),
                       ),
                       const SizedBox(height: 6),
                       Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
@@ -237,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
           separatorBuilder: (_, __) => const SizedBox(width: 12),
           itemBuilder: (_, i) {
             final c = cats[i];
-            return GestureDetector(
+            return Entrance(index: i, child: GestureDetector(
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoreListScreen(category: c))),
               child: SizedBox(
                 width: 66,
@@ -252,7 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(c.name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
               ),
-            );
+            ));
           },
         ),
       );
@@ -264,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
           scrollDirection: Axis.horizontal,
           itemCount: products.length,
           separatorBuilder: (_, __) => const SizedBox(width: 12),
-          itemBuilder: (_, i) => ProductCard(product: products[i]),
+          itemBuilder: (_, i) => Entrance(index: i, child: ProductCard(product: products[i])),
         ),
       );
 }

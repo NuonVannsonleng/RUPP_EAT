@@ -112,7 +112,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                         width: 240,
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
                         ),
@@ -122,13 +122,13 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                               Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                              Text(s.building ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                              Text(s.building ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
                               const SizedBox(height: 2),
                               Text(s.isOpenNow ? 'Open now' : 'Closed',
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: s.isOpenNow ? AppColors.success : AppColors.danger)),
                             ]),
                           ),
-                          IconButton(onPressed: () => _openStore(s.id), icon: const Icon(Icons.chevron_right_rounded, color: AppColors.primary)),
+                          IconButton(onPressed: () => _openStore(s.id), icon: Icon(Icons.chevron_right_rounded, color: AppColors.primary)),
                         ]),
                       ),
                     );

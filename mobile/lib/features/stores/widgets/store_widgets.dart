@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../cart/widgets/add_to_cart.dart';
+import '../../cart/widgets/fly_to_cart.dart';
 import '../models/catalog_models.dart';
 import '../screens/store_detail_screen.dart';
 
@@ -43,8 +45,8 @@ class StoreCard extends StatelessWidget {
                 top: 6,
                 right: 6,
                 child: IconButton.filledTonal(
-                  style: IconButton.styleFrom(backgroundColor: Colors.white),
-                  icon: Icon(store.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: AppColors.danger),
+                  style: IconButton.styleFrom(backgroundColor: AppColors.surface),
+                  icon: PopOnChange(value: store.isFavorite, child: Icon(store.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: AppColors.danger)),
                   onPressed: onFavorite,
                 ),
               ),
@@ -57,9 +59,9 @@ class StoreCard extends StatelessWidget {
                   Text(store.name, style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 3),
                   Row(children: [
-                    const Icon(Icons.location_on_outlined, size: 15, color: AppColors.textMuted),
+                    Icon(Icons.location_on_outlined, size: 15, color: AppColors.textMuted),
                     const SizedBox(width: 2),
-                    Expanded(child: Text(store.location, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 13))),
+                    Expanded(child: Text(store.location, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textMuted, fontSize: 13))),
                   ]),
                 ]),
               ),
@@ -73,7 +75,7 @@ class StoreCard extends StatelessWidget {
 
   Widget _pill(String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.circle, size: 8, color: color),
           const SizedBox(width: 5),
@@ -92,30 +94,45 @@ class RatingBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(10)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
+          Icon(Icons.star_rounded, size: 16, color: AppColors.gold),
           const SizedBox(width: 2),
           Text(rating > 0 ? rating.toStringAsFixed(1) : 'New', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-          if (count != null && count! > 0) Text(' ($count)', style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+          if (count != null && count! > 0) Text(' ($count)', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
         ]),
       );
 }
 
 /// Menu row: text on the left, photo + − qty + on the right.
-class ProductTile extends StatelessWidget {
+class ProductTile extends StatefulWidget {
   const ProductTile({super.key, required this.product, this.storeOpen = true, this.onTap});
   final Product product;
   final bool storeOpen;
   final VoidCallback? onTap;
 
   @override
+  State<ProductTile> createState() => _ProductTileState();
+}
+
+class _ProductTileState extends State<ProductTile> {
+  final _photo = GlobalKey();
+
+  /// Sets the quantity; when it went up, the photo flies to the cart.
+  Future<void> _set(int from, int to) async {
+    final product = widget.product;
+    final added = await setCartQuantity(context, product.id, to, productName: product.name);
+    if (added && to > from && mounted) flyToCart(_photo.currentContext, product.imageUrl);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final product = widget.product;
     final cart = context.watch<CartProvider>();
     final qty = cart.cart.quantityOf(product.id);
     final busy = cart.isBusy(product.id);
-    final orderable = product.canOrder && storeOpen;
+    final orderable = product.canOrder && widget.storeOpen;
 
     return InkWell(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -123,21 +140,21 @@ class ProductTile extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(product.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
               const SizedBox(height: 4),
-              Text(money(product.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
+              Text(money(product.price), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
               if (product.description != null) ...[
                 const SizedBox(height: 4),
-                Text(product.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                Text(product.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
               ],
               const SizedBox(height: 6),
               if (!product.canOrder)
-                const Text('Unavailable', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: 12))
+                Text('Unavailable', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: 12))
               else if (product.lowStock)
-                Text('Only ${product.stockQuantity} left', style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 12)),
+                Text('Only ${product.stockQuantity} left', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700, fontSize: 12)),
             ]),
           ),
           const SizedBox(width: 12),
           Column(children: [
-            Opacity(opacity: product.canOrder ? 1 : 0.45, child: AppNetworkImage(product.imageUrl, width: 96, height: 80)),
+            Opacity(opacity: product.canOrder ? 1 : 0.45, child: AppNetworkImage(key: _photo, product.imageUrl, width: 96, height: 80)),
             const SizedBox(height: 8),
             if (!orderable)
               const SizedBox(height: 28)
@@ -147,8 +164,8 @@ class ProductTile extends StatelessWidget {
               SizedBox(
                 height: 30,
                 child: FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, minimumSize: const Size(90, 30), padding: const EdgeInsets.symmetric(horizontal: 10)),
-                  onPressed: () => setCartQuantity(context, product.id, 1, productName: product.name),
+                  style: FilledButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: Colors.white, minimumSize: const Size(90, 30), padding: const EdgeInsets.symmetric(horizontal: 10)),
+                  onPressed: () => _set(0, 1),
                   icon: const Icon(Icons.add_rounded, size: 18),
                   label: const Text('Add', style: TextStyle(fontWeight: FontWeight.w800)),
                 ),
@@ -158,7 +175,7 @@ class ProductTile extends StatelessWidget {
                 compact: true,
                 value: qty,
                 max: product.stockQuantity ?? 50,
-                onChanged: (v) => setCartQuantity(context, product.id, v, productName: product.name),
+                onChanged: (v) => _set(qty, v),
               ),
           ]),
         ]),
@@ -185,9 +202,9 @@ class ProductCard extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(product.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(product.storeName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  Text(product.storeName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                   const SizedBox(height: 4),
-                  Text(money(product.price), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
+                  Text(money(product.price), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary)),
                 ]),
               ),
             ]),

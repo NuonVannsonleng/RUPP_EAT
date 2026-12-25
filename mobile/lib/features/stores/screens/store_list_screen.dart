@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../data/catalog_repository.dart';
 import '../models/catalog_models.dart';
 import '../widgets/store_widgets.dart';
@@ -70,7 +71,7 @@ class _StoreListScreenState extends State<StoreListScreen> {
       body: _error != null
           ? ErrorView(message: _error!, onRetry: _load)
           : _stores == null
-              ? const LoadingView()
+              ? const Skeleton.cards()
               : _stores!.isEmpty
                   ? const EmptyView(icon: Icons.storefront_outlined, title: 'No stores found', message: 'Try another category.')
                   : RefreshIndicator(
@@ -79,7 +80,7 @@ class _StoreListScreenState extends State<StoreListScreen> {
                         padding: const EdgeInsets.all(20),
                         itemCount: _stores!.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 14),
-                        itemBuilder: (_, i) => StoreCard(store: _stores![i], onFavorite: () => _toggleFavorite(_stores![i])),
+                        itemBuilder: (_, i) => Entrance(index: i, child: StoreCard(store: _stores![i], onFavorite: () => _toggleFavorite(_stores![i]))),
                       ),
                     ),
     );

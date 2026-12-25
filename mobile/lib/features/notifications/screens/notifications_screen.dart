@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../../orders/screens/order_detail_screen.dart';
 import '../providers/notification_provider.dart';
 
@@ -40,7 +41,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [if (p.unread > 0) TextButton(onPressed: p.markAllRead, child: const Text('Mark all read'))],
       ),
       body: p.loading && p.items.isEmpty
-          ? const LoadingView()
+          ? const Skeleton.rows()
           : p.error != null && p.items.isEmpty
               ? ErrorView(message: p.error!, onRetry: p.load)
               : p.items.isEmpty
@@ -52,7 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         separatorBuilder: (_, __) => const Divider(indent: 72),
                         itemBuilder: (_, i) {
                           final n = p.items[i];
-                          return ListTile(
+                          return Entrance(index: i, child: ListTile(
                             tileColor: n.isRead ? null : AppColors.accentSoft.withValues(alpha: 0.6),
                             leading: CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(_icon(n.type), color: AppColors.primary)),
                             title: Text(n.title, style: TextStyle(fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800)),
@@ -64,7 +65,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: n.orderId!)));
                               }
                             },
-                          );
+                          ));
                         },
                       ),
                     ),

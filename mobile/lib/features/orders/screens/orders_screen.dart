@@ -5,6 +5,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../shell/customer_shell.dart';
 import '../data/order_repository.dart';
 import '../models/order.dart';
@@ -106,7 +107,7 @@ class _OrderListState extends State<_OrderList> with AutomaticKeepAliveClientMix
   Widget build(BuildContext context) {
     super.build(context);
     if (_error != null && _orders.isEmpty) return ErrorView(message: _error!, onRetry: load);
-    if (_loading && _orders.isEmpty) return const LoadingView();
+    if (_loading && _orders.isEmpty) return const Skeleton.rows();
     if (_orders.isEmpty) {
       return RefreshIndicator(
         onRefresh: load,
@@ -137,9 +138,13 @@ class _OrderListState extends State<_OrderList> with AutomaticKeepAliveClientMix
           separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (_, i) {
             if (i >= _orders.length) return const Padding(padding: EdgeInsets.all(16), child: LoadingView());
-            return OrderCard(
-              order: _orders[i],
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: _orders[i].id))).then((_) => load()),
+            return Entrance(
+              key: ValueKey(_orders[i].id),
+              index: i,
+              child: OrderCard(
+                order: _orders[i],
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: _orders[i].id))).then((_) => load()),
+              ),
             );
           },
         ),
@@ -168,14 +173,14 @@ class OrderCard extends StatelessWidget {
                   Text(order.storeName ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   const SizedBox(height: 2),
                   Text('${order.itemCount} item${order.itemCount == 1 ? '' : 's'} · ${money(order.total)}',
-                      style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
                   const SizedBox(height: 2),
-                  Text('${order.number} · ${formatDateTime(order.createdAt)}', style: const TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
+                  Text('${order.number} · ${formatDateTime(order.createdAt)}', style: TextStyle(color: AppColors.textMuted, fontSize: 11.5)),
                   const SizedBox(height: 6),
                   StatusChip(status: order.status, label: order.statusLabel, small: true),
                 ]),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+              Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
             ]),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../notifications/providers/notification_provider.dart';
@@ -32,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
             child: Row(children: [
               CircleAvatar(
                 radius: 34,
-                backgroundColor: AppColors.primary,
+                backgroundColor: AppColors.brand,
                 backgroundImage: user.avatarUrl != null ? NetworkImage(user.avatarUrl!) : null,
                 child: user.avatarUrl == null ? Text(user.initials, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)) : null,
               ),
@@ -40,7 +41,7 @@ class ProfileScreen extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(user.name, style: Theme.of(context).textTheme.titleLarge),
-                  Text(user.email, style: const TextStyle(color: AppColors.textMuted)),
+                  Text(user.email, style: TextStyle(color: AppColors.textMuted)),
                   const SizedBox(height: 6),
                   Wrap(spacing: 6, children: [
                     _tag(user.typeLabel, AppColors.primary),
@@ -64,6 +65,17 @@ class ProfileScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Appearance', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
+              const ThemePicker(),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
           child: _item(Icons.logout_rounded, 'Log out', () async {
             if (await confirmDialog(context, title: 'Log out?', message: 'You will need to log in again to order.', confirm: 'Log out', danger: true)) {
               await auth.logout();
@@ -73,7 +85,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 24),
         const Center(child: BrandLogo(size: 0.7)),
         const SizedBox(height: 6),
-        const Center(child: Text('Royal University of Phnom Penh', style: TextStyle(color: AppColors.textMuted, fontSize: 12))),
+        Center(child: Text('Royal University of Phnom Penh', style: TextStyle(color: AppColors.textMuted, fontSize: 12))),
       ]),
     );
   }

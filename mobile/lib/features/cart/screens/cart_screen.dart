@@ -34,7 +34,7 @@ class CartScreen extends StatelessWidget {
                   }
                 }
               },
-              child: const Text('Clear', style: TextStyle(color: AppColors.danger)),
+              child: Text('Clear', style: TextStyle(color: AppColors.danger)),
             ),
         ],
       ),
@@ -76,9 +76,9 @@ class CartScreen extends StatelessWidget {
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                   const SizedBox(height: 2),
-                                  Text(money(item.price), style: const TextStyle(color: AppColors.textMuted)),
+                                  Text(money(item.price), style: TextStyle(color: AppColors.textMuted)),
                                   if (!item.available)
-                                    const Text('No longer available — please remove', style: TextStyle(color: AppColors.danger, fontSize: 12, fontWeight: FontWeight.w600)),
+                                    Text('No longer available — please remove', style: TextStyle(color: AppColors.danger, fontSize: 12, fontWeight: FontWeight.w600)),
                                 ]),
                               ),
                               Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -103,7 +103,7 @@ class CartScreen extends StatelessWidget {
                         padding: const EdgeInsets.all(16),
                         child: Column(children: [
                           _row('Subtotal', money(cart.subtotal)),
-                          const Text('Pick up your order at the store when it is ready.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                          Text('Pick up your order at the store when it is ready.', style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                           const Divider(height: 24),
                           _row('Total', money(cart.total), bold: true),
                         ]),
@@ -118,8 +118,8 @@ class CartScreen extends StatelessWidget {
                           : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutScreen())),
                     ),
                     if (cart.hasUnavailable)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
                         child: Text('Remove unavailable items to continue.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.danger)),
                       ),
                   ]),

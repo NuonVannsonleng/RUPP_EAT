@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import 'motion.dart';
 
 /// Network image with rounded corners, loading shimmer and a branded fallback.
 class AppNetworkImage extends StatelessWidget {
@@ -19,7 +20,7 @@ class AppNetworkImage extends StatelessWidget {
     final fallback = Container(
       width: width,
       height: height,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(colors: [AppColors.primaryLight, AppColors.accentSoft], begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
       child: Icon(icon, color: AppColors.primary.withValues(alpha: 0.45), size: 32),
@@ -35,6 +36,9 @@ class AppNetworkImage extends StatelessWidget {
               height: height,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => fallback,
+              frameBuilder: (_, child, frame, sync) => sync
+                  ? child
+                  : AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: const Duration(milliseconds: 280), curve: Curves.easeOut, child: child),
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : Container(width: width, height: height, color: AppColors.border.withValues(alpha: 0.5)),
@@ -50,8 +54,8 @@ class LoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const CircularProgressIndicator(color: AppColors.accent),
-          if (message != null) ...[const SizedBox(height: 12), Text(message!, style: const TextStyle(color: AppColors.textMuted))],
+          CircularProgressIndicator(color: AppColors.accent),
+          if (message != null) ...[const SizedBox(height: 12), Text(message!, style: TextStyle(color: AppColors.textMuted))],
         ]),
       );
 }
@@ -66,9 +70,9 @@ class ErrorView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.wifi_off_rounded, size: 56, color: AppColors.textMuted),
+            Icon(Icons.wifi_off_rounded, size: 56, color: AppColors.textMuted),
             const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
               OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh_rounded), label: const Text('Try again')),
@@ -90,16 +94,16 @@ class EmptyView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
+            PopIn(child: Container(
               padding: const EdgeInsets.all(22),
-              decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
               child: Icon(icon, size: 44, color: AppColors.accent),
-            ),
+            )),
             const SizedBox(height: 16),
             Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: 6),
-              Text(message!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
+              Text(message!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
             ],
             if (action != null) ...[const SizedBox(height: 18), action!],
           ]),
@@ -107,7 +111,7 @@ class EmptyView extends StatelessWidget {
       );
 }
 
-/// The orange gradient call-to-action used for "Log in", "Place Order", etc.
+/// The green gradient call-to-action used for "Log in", "Place Order", etc.
 class GradientButton extends StatelessWidget {
   const GradientButton({super.key, required this.label, this.onPressed, this.loading = false, this.icon, this.trailing});
 
@@ -120,9 +124,10 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    return Opacity(
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 150),
       opacity: enabled ? 1 : 0.55,
-      child: Material(
+      child: PressScale(enabled: enabled, child: Material(
         borderRadius: BorderRadius.circular(14),
         child: Ink(
           height: 54,
@@ -147,7 +152,7 @@ class GradientButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -172,9 +177,9 @@ class QuantityStepper extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: filled ? AppColors.primary : AppColors.surface,
+              color: filled ? AppColors.brand : AppColors.surface,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: filled ? AppColors.primary : AppColors.border),
+              border: Border.all(color: filled ? AppColors.brand : AppColors.border),
             ),
             child: Icon(icon, size: compact ? 16 : 18, color: onTap == null ? AppColors.border : (filled ? Colors.white : AppColors.text)),
           ),
@@ -184,7 +189,7 @@ class QuantityStepper extends StatelessWidget {
       btn(Icons.remove_rounded, value > min ? () => onChanged(value - 1) : null),
       SizedBox(
         width: compact ? 26 : 32,
-        child: Text('$value', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+        child: PopOnChange(value: value, child: Text('$value', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
       ),
       btn(Icons.add_rounded, value < max ? () => onChanged(value + 1) : null, filled: true),
     ]);
@@ -223,7 +228,7 @@ class SectionHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 12, 10),
         child: Row(children: [
           Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
-          if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700))),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!, style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700))),
         ]),
       );
 }
@@ -241,7 +246,7 @@ class StepCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              CircleAvatar(radius: 13, backgroundColor: AppColors.primary, child: Text('$step', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800))),
+              CircleAvatar(radius: 13, backgroundColor: AppColors.brand, child: Text('$step', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800))),
               const SizedBox(width: 10),
               Text(title, style: Theme.of(context).textTheme.titleMedium),
             ]),
@@ -257,7 +262,7 @@ void showSnack(BuildContext context, String message, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: error ? AppColors.danger : AppColors.text,
+      backgroundColor: error ? AppColors.dangerSolid : AppColors.toast,
     ));
 }
 
@@ -270,7 +275,7 @@ Future<bool> confirmDialog(BuildContext context, {required String title, require
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: danger ? AppColors.danger : AppColors.primary, minimumSize: const Size(90, 42)),
+          style: FilledButton.styleFrom(backgroundColor: danger ? AppColors.dangerSolid : AppColors.brand, minimumSize: const Size(90, 42)),
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(confirm),
         ),
@@ -312,7 +317,7 @@ class BrandLogo extends StatelessWidget {
         RichText(
           text: TextSpan(style: TextStyle(fontSize: 24 * size, fontWeight: FontWeight.w900, letterSpacing: 0.3), children: [
             TextSpan(text: 'RUPP ', style: TextStyle(color: light ? Colors.white : AppColors.primary)),
-            const TextSpan(text: 'Eat', style: TextStyle(color: AppColors.gold)),
+            TextSpan(text: 'Eat', style: TextStyle(color: AppColors.gold)),
           ]),
         ),
       ]);
@@ -333,9 +338,9 @@ class CampusHeader extends StatelessWidget {
       value: SystemUiOverlayStyle.light, // white status-bar icons on the green header
       child: Container(
       height: height,
-      decoration: const BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: AppColors.chrome,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
@@ -351,7 +356,7 @@ class CampusHeader extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [AppColors.primaryDark.withValues(alpha: 0.55), AppColors.primary.withValues(alpha: 0.92)],
+                colors: [AppColors.primaryDark.withValues(alpha: 0.55), AppColors.chrome.withValues(alpha: 0.92)],
               ),
             ),
           ),

@@ -6,6 +6,7 @@ import 'core/maps/campus_map_data.dart';
 import 'core/network/api_client.dart';
 import 'core/services/push_service.dart';
 import 'core/storage/token_storage.dart';
+import 'core/theme/theme_controller.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/cart/data/cart_repository.dart';
@@ -17,6 +18,9 @@ import 'features/stores/data/catalog_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final theme = ThemeController();
+  await theme.load();
+
   final push = PushService();
   await push.init(); // no-op when Firebase is not configured
 
@@ -27,6 +31,7 @@ Future<void> main() async {
 
   runApp(MultiProvider(
     providers: [
+      ChangeNotifierProvider.value(value: theme),
       Provider.value(value: api),
       Provider.value(value: push),
       Provider.value(value: authRepo),

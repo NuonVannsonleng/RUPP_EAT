@@ -149,6 +149,13 @@ owners; get the brands' permission before any public release.
 currently cropped from a screenshot with the hand-drawn circle removed. To use the full original, save it over that file
 and recalibrate `rupp_3d_map.json` (affine fit from map pixels to coordinates).
 
+## Light and dark mode (mobile app)
+
+The app follows the phone's setting until the customer picks Light or Dark on the login screen or in Profile. Colors come from
+`AppColors` in `mobile/lib/core/theme/app_theme.dart`, which changes with the mode, so they can't be used in `const` widgets.
+Use `AppColors.surface` for cards instead of `Colors.white`, and `AppColors.brand` behind white text. Keep both color sets in
+step with `src/index.css` in the RUPP-EAT-Web repository.
+
 ## Roles
 
 **Customer** (student, lecturer or staff; mobile app), **store owner** and **administrator** (web dashboard). New customers use

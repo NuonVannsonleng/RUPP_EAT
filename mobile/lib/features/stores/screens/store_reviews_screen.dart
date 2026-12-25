@@ -50,7 +50,7 @@ class _StoreReviewsScreenState extends State<StoreReviewsScreen> {
                       const SizedBox(width: 14),
                       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         _stars(widget.store.rating.round(), 22),
-                        Text('${widget.store.ratingCount} ratings', style: const TextStyle(color: AppColors.textMuted)),
+                        Text('${widget.store.ratingCount} ratings', style: TextStyle(color: AppColors.textMuted)),
                       ]),
                     ]),
                   ),
@@ -63,11 +63,11 @@ class _StoreReviewsScreenState extends State<StoreReviewsScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(r.userName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w700))),
-                      Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                      Text(timeAgo(r.createdAt), style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     ]),
                     const SizedBox(height: 4),
                     _stars(r.rating, 16),
-                    if (r.productName != null) Text(r.productName!, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                    if (r.productName != null) Text(r.productName!, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     if (r.comment != null) ...[const SizedBox(height: 6), Text(r.comment!)],
                   ]),
                 ),

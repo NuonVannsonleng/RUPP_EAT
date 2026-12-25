@@ -140,7 +140,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
         content: const Text('You have not been charged. The order will be cancelled.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cancel order', style: TextStyle(color: AppColors.danger))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text('Cancel order', style: TextStyle(color: AppColors.danger))),
         ],
       ),
     );
@@ -199,10 +199,10 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(children: [
-            Text(widget.order.storeName ?? 'RUPP Eat', style: const TextStyle(color: AppColors.textMuted)),
+            Text(widget.order.storeName ?? 'RUPP Eat', style: TextStyle(color: AppColors.textMuted)),
             const SizedBox(height: 4),
-            Text(money(widget.order.total), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: AppColors.primary)),
-            Text('Order ${widget.order.number}', style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+            Text(money(widget.order.total), style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: AppColors.primary)),
+            Text('Order ${widget.order.number}', style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
           ]),
         ),
       );
@@ -215,7 +215,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
         child: Column(children: [
           const Text('Scan to pay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          const Text('ABA Mobile, ACLEDA, Wing or any banking app with KHQR', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+          Text('ABA Mobile, ACLEDA, Wing or any banking app with KHQR', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
           const SizedBox(height: 14),
           if (image != null)
             Image.memory(image, width: 260, fit: BoxFit.contain)
@@ -240,17 +240,17 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Row(children: [
+            Row(children: [
               Icon(Icons.credit_card_rounded, color: AppColors.primary, size: 30),
-              SizedBox(width: 10),
-              Expanded(child: Text('Visa, Mastercard, UnionPay, JCB', style: TextStyle(fontWeight: FontWeight.w800))),
+              const SizedBox(width: 10),
+              const Expanded(child: Text('Visa, Mastercard, UnionPay, JCB', style: TextStyle(fontWeight: FontWeight.w800))),
             ]),
             const SizedBox(height: 8),
             Text(
               s.isTest
                   ? 'Opens the TEST checkout page. No real card is charged.'
                   : "You'll enter your card on ABA PayWay's secure page. RUPP Eat never sees your card number.",
-              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
             const SizedBox(height: 14),
             GradientButton(label: 'Pay ${money(s.amount)} by card', icon: Icons.lock_rounded, loading: _busy, onPressed: _openCardCheckout),
@@ -268,7 +268,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
       const SizedBox(width: 8),
-      Text(text, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+      Text(text, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
     ]);
   }
 
@@ -281,7 +281,7 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
             Text(_expired(s) ? 'This payment code expired' : 'Payment not completed',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            Text(s.failure ?? 'You were not charged. You can try again.', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
+            Text(s.failure ?? 'You were not charged. You can try again.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
             const SizedBox(height: 14),
             GradientButton(label: 'Try again', icon: Icons.refresh_rounded, loading: _busy, onPressed: _start),
           ]),
@@ -289,15 +289,15 @@ class _PaymentScreenState extends State<PaymentScreen> with WidgetsBindingObserv
       );
 
   Widget _testControls() => Card(
-        color: const Color(0xFFFFF4D6),
+        color: AppColors.warnSoft,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('TEST controls (demo only)', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF6B4E00))),
+            Text('TEST controls (demo only)', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.warn)),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: _busy ? null : () => _simulate(true),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.success),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
               icon: const Icon(Icons.check_rounded),
               label: const Text('Simulate: customer paid'),
             ),
@@ -321,16 +321,16 @@ class _TestBanner extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF4D6),
+          color: AppColors.warnSoft,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.gold, width: 1.5),
         ),
-        child: const Row(children: [
-          Icon(Icons.science_rounded, color: Color(0xFF6B4E00)),
-          SizedBox(width: 10),
+        child: Row(children: [
+          Icon(Icons.science_rounded, color: AppColors.warn),
+          const SizedBox(width: 10),
           Expanded(
             child: Text('TEST MODE: no money moves. Real KHQR and card payments start when ABA PayWay keys are added.',
-                style: TextStyle(color: Color(0xFF6B4E00), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                style: TextStyle(color: AppColors.warn, fontWeight: FontWeight.w700, fontSize: 12.5)),
           ),
         ]),
       );

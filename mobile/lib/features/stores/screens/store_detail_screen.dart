@@ -5,6 +5,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
 import '../../../shell/customer_shell.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../data/catalog_repository.dart';
@@ -62,7 +63,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) return Scaffold(appBar: AppBar(), body: ErrorView(message: _error!, onRetry: _load));
-    if (_detail == null) return Scaffold(appBar: AppBar(), body: const LoadingView());
+    if (_detail == null) return Scaffold(appBar: AppBar(), body: const Skeleton.rows());
 
     final store = _detail!.store;
     final cart = context.watch<CartProvider>().cart;
@@ -82,13 +83,16 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           SliverAppBar(
             expandedHeight: 210,
             pinned: true,
-            backgroundColor: AppColors.primary,
+            backgroundColor: AppColors.chrome,
             foregroundColor: Colors.white,
             actions: [
               IconButton(
                 onPressed: _toggleFavorite,
-                icon: Icon(store.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    color: store.isFavorite ? AppColors.accentYellow : Colors.white),
+                icon: PopOnChange(
+                  value: store.isFavorite,
+                  child: Icon(store.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                      color: store.isFavorite ? AppColors.gold : Colors.white),
+                ),
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -120,13 +124,17 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                  child: Text(entry.key, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.accent)),
+                  child: Text(entry.key, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.accent)),
                 ),
               ),
               SliverList.separated(
                 itemCount: entry.value.length,
                 separatorBuilder: (_, __) => const Divider(indent: 16, endIndent: 16),
-                itemBuilder: (_, i) => ProductTile(product: entry.value[i], storeOpen: store.isOpenNow),
+                itemBuilder: (_, i) => Entrance(
+                  key: ValueKey(entry.value[i].id),
+                  index: i,
+                  child: ProductTile(product: entry.value[i], storeOpen: store.isOpenNow),
+                ),
               ),
             ],
           const SliverToBoxAdapter(child: SizedBox(height: 110)),
@@ -136,11 +144,18 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: GradientButton(
-                  icon: Icons.shopping_bag_outlined,
-                  label: 'View cart (${cart.itemCount})',
-                  trailing: money(cart.subtotal),
-                  onPressed: () => goToTab(context, CustomerTab.cart),
+                child: PopIn(
+                  from: 0.9,
+                  child: PopOnChange(
+                    value: cart.itemCount,
+                    from: 0.96,
+                    child: GradientButton(
+                      icon: Icons.shopping_bag_outlined,
+                      label: 'View cart (${cart.itemCount})',
+                      trailing: money(cart.subtotal),
+                      onPressed: () => goToTab(context, CustomerTab.cart),
+                    ),
+                  ),
                 ),
               ),
             )
@@ -149,7 +164,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
   }
 
   Widget _info(Store store) => Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -161,7 +176,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
           ]),
           if (store.description != null) ...[
             const SizedBox(height: 6),
-            Text(store.description!, style: const TextStyle(color: AppColors.textMuted)),
+            Text(store.description!, style: TextStyle(color: AppColors.textMuted)),
           ],
           const SizedBox(height: 12),
           _infoRow(Icons.location_on_outlined, _detail!.pickupLocation),
@@ -172,10 +187,10 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
               margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: AppColors.accentSoft, borderRadius: BorderRadius.circular(12)),
-              child: const Row(children: [
+              child: Row(children: [
                 Icon(Icons.info_outline_rounded, color: AppColors.accent, size: 18),
-                SizedBox(width: 8),
-                Expanded(child: Text('This store is closed right now. You can browse the menu and order when it opens.', style: TextStyle(fontSize: 13))),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('This store is closed right now. You can browse the menu and order when it opens.', style: TextStyle(fontSize: 13))),
               ]),
             ),
         ]),

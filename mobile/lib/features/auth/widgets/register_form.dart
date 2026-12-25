@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/network/api_client.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/common.dart';
 import '../providers/auth_provider.dart';
+import '../screens/auth_screen.dart';
 
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+class RegisterForm extends StatefulWidget {
+  const RegisterForm({super.key, required this.onLogin});
+  final VoidCallback onLogin;
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  State<RegisterForm> createState() => _RegisterFormState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterFormState extends State<RegisterForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -24,6 +25,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _type = 'student';
   bool _loading = false;
   ApiException? _error;
+  int _attempt = 0;
 
   @override
   void dispose() {
@@ -49,9 +51,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         'university_id': _id.text.trim(),
         'user_type': _type,
       });
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } on ApiException catch (e) {
-      setState(() => _error = e);
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _attempt++;
+      });
       _form.currentState!.validate();
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -62,12 +67,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
-      body: SafeArea(
-        child: Form(
-          key: _form,
-          child: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 32), children: [
+    return Form(
+      key: _form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('Create account', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 16),
             const Text('I am a', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             SegmentedButton<String>(
@@ -88,24 +92,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 validator: (v) => v!.trim().isEmpty ? 'Enter your ID' : null),
             _field(_phone, 'Phone number', Icons.phone_outlined, 'phone',
                 keyboard: TextInputType.phone, validator: (v) => v!.replaceAll(' ', '').length < 8 ? 'Enter a valid phone number' : null),
-            _field(_password, 'Password (min 8, letters + numbers)', Icons.lock_outline, 'password', obscure: true,
+            _field(_password, 'Password', Icons.lock_outline, 'password', obscure: true, help: 'At least 8 characters with letters and numbers',
                 validator: (v) => v!.length < 8 || !RegExp(r'[A-Za-z]').hasMatch(v) || !RegExp(r'\d').hasMatch(v)
                     ? 'At least 8 characters with letters and numbers'
                     : null),
             _field(_confirm, 'Confirm password', Icons.lock_outline, 'password_confirmation', obscure: true,
                 validator: (v) => v != _password.text ? 'Passwords do not match' : null),
             if (_error != null && _error!.errors == null)
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(_error!.message, style: const TextStyle(color: AppColors.danger))),
+              AuthAlert(_error!.message, attempt: _attempt),
             const SizedBox(height: 8),
             GradientButton(label: 'Create account', loading: _loading, onPressed: _submit),
-          ]),
-        ),
-      ),
+            const SizedBox(height: 8),
+            AuthSwitch(question: 'Already have an account?', action: 'Log in', onTap: widget.onLogin),
+      ]),
     );
   }
 
   Widget _field(TextEditingController c, String hint, IconData icon, String key,
-      {bool obscure = false, TextInputType? keyboard, String? Function(String?)? validator}) {
+      {bool obscure = false, String? help, TextInputType? keyboard, String? Function(String?)? validator}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
@@ -113,7 +117,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         obscureText: obscure,
         keyboardType: keyboard,
         textInputAction: TextInputAction.next,
-        decoration: InputDecoration(hintText: hint, prefixIcon: Icon(icon)),
+        decoration: InputDecoration(hintText: hint, helperText: help, prefixIcon: Icon(icon)),
         validator: (v) => validator?.call(v) ?? _server(key),
         onChanged: (_) {
           if (_server(key) != null) setState(() => _error = null);

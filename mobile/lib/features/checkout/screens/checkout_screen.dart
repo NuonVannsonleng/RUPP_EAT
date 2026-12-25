@@ -136,10 +136,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       _payOption('card', Icons.credit_card_rounded, 'Credit / debit card', 'Visa, Mastercard, UnionPay, JCB',
                           _settings?.cardAvailable == true),
                       if (_settings?.paymentTestMode == true && _pay != 'cash')
-                        const Padding(
-                          padding: EdgeInsets.only(top: 4),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
                           child: Text('TEST MODE: KHQR and card are simulated, no money moves.',
-                              style: TextStyle(color: Color(0xFF8A6500), fontWeight: FontWeight.w700, fontSize: 12.5)),
+                              style: TextStyle(color: AppColors.warn, fontWeight: FontWeight.w700, fontSize: 12.5)),
                         ),
                     ]),
                   ),
@@ -165,7 +165,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ? 'You pay in cash when you pick up your food.'
                         : 'Your order goes to the store as soon as the payment is confirmed.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
                   ),
                 ]),
     );
@@ -175,12 +175,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(14)),
         child: Row(children: [
-          const Icon(Icons.storefront_rounded, color: AppColors.primary, size: 30),
+          Icon(Icons.storefront_rounded, color: AppColors.primary, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Pick up at ${store ?? 'the store'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              if (location != null && location.isNotEmpty) Text(location, style: const TextStyle(color: AppColors.textMuted)),
+              if (location != null && location.isNotEmpty) Text(location, style: TextStyle(color: AppColors.textMuted)),
               const SizedBox(height: 4),
               const Text("We'll notify you when it's ready. Show your pickup code at the counter.", style: TextStyle(fontSize: 12.5)),
             ]),
@@ -209,7 +209,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(available ? title : '$title · not available', style: TextStyle(fontWeight: FontWeight.w800, color: available ? AppColors.text : AppColors.textMuted)),
-                  Text(subtitle, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                  Text(subtitle, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 ]),
               ),
               Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,

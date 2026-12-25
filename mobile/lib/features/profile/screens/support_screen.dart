@@ -80,14 +80,14 @@ class _SupportScreenState extends State<SupportScreen> {
           child: Column(children: [
             if (_settings?.supportPhone != null)
               ListTile(
-                leading: const Icon(Icons.call_rounded, color: AppColors.success),
+                leading: Icon(Icons.call_rounded, color: AppColors.success),
                 title: const Text('Call RUPP Eat support'),
                 subtitle: Text(_settings!.supportPhone!),
                 onTap: () => launchUrl(Uri(scheme: 'tel', path: _settings!.supportPhone!.replaceAll(' ', ''))),
               ),
             if (_settings?.supportEmail != null)
               ListTile(
-                leading: const Icon(Icons.email_outlined, color: AppColors.primary),
+                leading: Icon(Icons.email_outlined, color: AppColors.primary),
                 title: const Text('Email us'),
                 subtitle: Text(_settings!.supportEmail!),
                 onTap: () => launchUrl(Uri(scheme: 'mailto', path: _settings!.supportEmail!)),
@@ -114,7 +114,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 subtitle: Text(t['resolution'] ?? t['message'] ?? '', maxLines: 3, overflow: TextOverflow.ellipsis),
                 trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                   StatusChip(status: t['status'] == 'resolved' ? 'success' : 'pending', label: t['status'] == 'resolved' ? 'Resolved' : 'Open', small: true),
-                  Text(timeAgo(parseDate(t['created_at'])), style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  Text(timeAgo(parseDate(t['created_at'])), style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                 ]),
               ),
             ),

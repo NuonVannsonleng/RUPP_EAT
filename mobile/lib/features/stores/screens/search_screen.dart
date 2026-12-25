@@ -110,7 +110,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ],
           ),
         ),
-        if (_loading) const LinearProgressIndicator(minHeight: 2, color: AppColors.accent),
+        if (_loading) LinearProgressIndicator(minHeight: 2, color: AppColors.accent),
         Expanded(
           child: _error != null
               ? ErrorView(message: _error!, onRetry: _search)
@@ -140,7 +140,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                               child: Text('from ${p.storeName}${p.storeOpen ? '' : ' (closed now)'}',
-                                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                                  style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                             ),
                           const Divider(indent: 16, endIndent: 16),
                         ],

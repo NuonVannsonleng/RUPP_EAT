@@ -36,23 +36,23 @@ class StatusStyle {
   static StatusStyle of(String status) {
     switch (status) {
       case 'awaiting_payment':
-        return const StatusStyle(AppColors.accent, Icons.qr_code_2_rounded);
+        return StatusStyle(AppColors.accent, Icons.qr_code_2_rounded);
       case 'pending':
-        return const StatusStyle(Color(0xFFB7791F), Icons.hourglass_top_rounded);
+        return StatusStyle(AppColors.warn, Icons.hourglass_top_rounded);
       case 'accepted':
-        return const StatusStyle(AppColors.info, Icons.thumb_up_alt_rounded);
+        return StatusStyle(AppColors.info, Icons.thumb_up_alt_rounded);
       case 'preparing':
-        return const StatusStyle(Color(0xFF8E44AD), Icons.soup_kitchen_rounded);
+        return StatusStyle(AppColors.plum, Icons.soup_kitchen_rounded);
       case 'ready':
-        return const StatusStyle(AppColors.accent, Icons.inventory_2_rounded);
+        return StatusStyle(AppColors.accent, Icons.inventory_2_rounded);
       case 'picked_up':
       case 'success':
-        return const StatusStyle(AppColors.success, Icons.check_circle_rounded);
+        return StatusStyle(AppColors.success, Icons.check_circle_rounded);
       case 'rejected':
       case 'cancelled':
-        return const StatusStyle(AppColors.danger, Icons.cancel_rounded);
+        return StatusStyle(AppColors.danger, Icons.cancel_rounded);
       default:
-        return const StatusStyle(AppColors.textMuted, Icons.circle_outlined);
+        return StatusStyle(AppColors.textMuted, Icons.circle_outlined);
     }
   }
 }

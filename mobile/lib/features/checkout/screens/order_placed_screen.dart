@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/ticket.dart';
 import '../../../shell/customer_shell.dart';
 import '../../orders/models/order.dart';
 import '../../orders/screens/order_detail_screen.dart';
@@ -14,47 +16,53 @@ class OrderPlacedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(children: [
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.all(26),
-              decoration: const BoxDecoration(color: AppColors.accentSoft, shape: BoxShape.circle),
-              child: const Icon(Icons.check_rounded, size: 64, color: AppColors.accent),
-            ),
-            const SizedBox(height: 24),
-            Text('Order placed!', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text('${order.storeName ?? 'The store'} will confirm your order shortly.', textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
-            const SizedBox(height: 24),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(children: [
-                  _row('Order number', order.number),
-                  _row('Total', money(order.total)),
-                  _row('Pick up at', order.storeName ?? ''),
-                  if (order.pickupCode != null) ...[
-                    const Divider(height: 24),
-                    const Text('Pickup code', style: TextStyle(color: AppColors.textMuted)),
-                    const SizedBox(height: 4),
-                    Text(order.pickupCode!, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, letterSpacing: 8, color: AppColors.primary)),
-                  ],
-                ]),
+        child: Column(children: [
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+                child: Ticket(
+                  printing: true,
+                  stub: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
+                    child: Column(children: [
+                      PopIn(from: 0.2, child: Icon(Icons.check_circle_rounded, size: 68, color: AppColors.gold)),
+                      const SizedBox(height: 12),
+                      const Text('Order placed', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Text('${order.storeName ?? 'The store'} will confirm your order shortly.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                    ]),
+                  ),
+                  slip: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                    child: Column(children: [
+                      if (order.pickupCode != null) ...[
+                        Text('Pickup code', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+                        RollingCode(order.pickupCode!, style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, letterSpacing: 8, height: 1.2, color: AppColors.primary)),
+                        const Divider(height: 28),
+                      ],
+                      _row('Order number', order.number),
+                      _row('Total', money(order.total)),
+                      _row('Pick up at', order.storeName ?? ''),
+                    ]),
+                  ),
+                ),
               ),
             ),
-            const Spacer(),
-            GradientButton(
-              label: 'Track my order',
-              onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id))),
-            ),
-            const SizedBox(height: 10),
-            TextButton(onPressed: () => goToTab(context, CustomerTab.home), child: const Text('Back to home')),
-          ]),
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Column(children: [
+              GradientButton(
+                label: 'Track my order',
+                onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id))),
+              ),
+              const SizedBox(height: 6),
+              TextButton(onPressed: () => goToTab(context, CustomerTab.home), child: const Text('Back to home')),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -62,7 +70,7 @@ class OrderPlacedScreen extends StatelessWidget {
   Widget _row(String a, String b) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          Text(a, style: const TextStyle(color: AppColors.textMuted)),
+          Text(a, style: TextStyle(color: AppColors.textMuted)),
           const SizedBox(width: 12),
           Expanded(child: Text(b, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700))),
         ]),

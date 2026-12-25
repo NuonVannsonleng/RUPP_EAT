@@ -9,6 +9,8 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/motion.dart';
+import '../../../core/widgets/ticket.dart';
 import '../../../shell/customer_shell.dart';
 import '../../cart/providers/cart_provider.dart';
 import '../../profile/screens/support_screen.dart';
@@ -110,7 +112,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       body: _error != null && o == null
           ? ErrorView(message: _error!, onRetry: _load)
           : o == null
-              ? const LoadingView()
+              ? const Skeleton.rows()
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
@@ -131,7 +133,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ],
                     if (!o.isCancelled) _tracker(o),
                     if (o.isCancelled && o.cancelReason != null)
-                      Card(child: ListTile(leading: const Icon(Icons.info_outline, color: AppColors.danger), title: const Text('Reason'), subtitle: Text(o.cancelReason!))),
+                      Card(child: ListTile(leading: Icon(Icons.info_outline, color: AppColors.danger), title: const Text('Reason'), subtitle: Text(o.cancelReason!))),
                     const SizedBox(height: 12),
                     _pickupCard(o),
                     const SizedBox(height: 12),
@@ -178,29 +180,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'cancelled' => 'This order was cancelled.',
       _ => '',
     };
-    return Container(
+    final onGreen = !o.isCancelled;
+    final head = Padding(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: o.isCancelled ? null : const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
-        color: o.isCancelled ? AppColors.danger.withValues(alpha: 0.08) : null,
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Row(children: [
-        CircleAvatar(radius: 26, backgroundColor: o.isCancelled ? AppColors.danger.withValues(alpha: 0.15) : Colors.white, child: Icon(style.icon, color: style.color, size: 28)),
+        LiveStatusIcon(status: o.status, icon: style.icon, color: onGreen ? AppColors.gold : AppColors.danger, size: 36),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(o.statusLabel, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: o.isCancelled ? AppColors.danger : Colors.white)),
+            Text(o.statusLabel, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: onGreen ? Colors.white : AppColors.danger)),
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(color: o.isCancelled ? AppColors.text : Colors.white70)),
+            Text(subtitle, style: TextStyle(color: onGreen ? Colors.white : AppColors.text)),
           ]),
         ),
-        if (o.pickupCode != null && !o.isCancelled)
-          Column(children: [
-            Text('CODE', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 10, fontWeight: FontWeight.w800)),
-            Text(o.pickupCode!, style: const TextStyle(color: AppColors.accentYellow, fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 2)),
-          ]),
       ]),
+    );
+    if (o.pickupCode == null || !onGreen) {
+      return DecoratedBox(
+        decoration: BoxDecoration(color: onGreen ? AppColors.brand : AppColors.dangerSoft, borderRadius: BorderRadius.circular(20)),
+        child: head,
+      );
+    }
+    return Ticket(
+      stub: head,
+      slipColor: AppColors.brand,
+      slip: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+        child: Column(children: [
+          const Text('Pickup code', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          RollingCode(o.pickupCode!, style: TextStyle(color: AppColors.gold, fontSize: 44, fontWeight: FontWeight.w900, letterSpacing: 6, height: 1.2)),
+        ]),
+      ),
     );
   }
 
@@ -223,10 +233,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           children: [
             for (var i = 0; i < steps.length; i++)
               _trackerRow(
+                index: i,
                 label: steps[i].$2,
                 time: o.timeOf(steps[i].$1),
                 done: i <= current,
                 active: i == current,
+                lineDone: i < current,
                 last: i == steps.length - 1,
               ),
           ],
@@ -235,23 +247,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _trackerRow({required String label, DateTime? time, required bool done, required bool active, required bool last}) {
-    final color = done ? AppColors.accent : AppColors.border;
+  /// The line fills in from the top, step by step, when the order opens or moves on.
+  Widget _trackerRow({required int index, required String label, DateTime? time, required bool done, required bool active, required bool lineDone, required bool last}) {
+    Widget dot = AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: done ? AppColors.accent : AppColors.surface,
+        shape: BoxShape.circle,
+        border: Border.all(color: done ? AppColors.accent : AppColors.border, width: 2),
+      ),
+      child: done ? Icon(Icons.check_rounded, size: 14, color: AppColors.surface) : null,
+    );
+    if (active && !last) dot = Halo(color: AppColors.accent, child: dot);
+
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Column(children: [
-          Container(
-            width: 22,
-            height: 22,
-            decoration: BoxDecoration(
-              color: done ? color : Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: color, width: 2),
-              boxShadow: active ? [BoxShadow(color: AppColors.accent.withValues(alpha: 0.4), blurRadius: 8)] : null,
+          dot,
+          if (!last)
+            Expanded(
+              child: Container(
+                width: 2,
+                color: AppColors.border,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: lineDone ? 1 : 0),
+                  duration: Duration(milliseconds: 350 + 220 * index),
+                  curve: Interval(220 * index / (350 + 220 * index), 1, curve: Curves.easeOut),
+                  builder: (_, t, child) => Transform.scale(scaleY: t, alignment: Alignment.topCenter, child: child),
+                  child: ColoredBox(color: AppColors.accent, child: const SizedBox.expand()),
+                ),
+              ),
             ),
-            child: done ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
-          ),
-          if (!last) Expanded(child: Container(width: 2, color: color)),
         ]),
         const SizedBox(width: 12),
         Expanded(
@@ -262,7 +290,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: Text(label,
                     style: TextStyle(fontWeight: active ? FontWeight.w800 : FontWeight.w500, color: done ? AppColors.text : AppColors.textMuted)),
               ),
-              if (time != null) Text(formatTime(time), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+              if (time != null) Text(formatTime(time), style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ]),
           ),
         ),
@@ -273,7 +301,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _pickupCard(Order o) => Card(
         child: Column(children: [
           ListTile(
-            leading: const CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(Icons.storefront_rounded, color: AppColors.primary)),
+            leading: CircleAvatar(backgroundColor: AppColors.primaryLight, child: Icon(Icons.storefront_rounded, color: AppColors.primary)),
             title: Text('Pick up at ${o.storeName}', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(o.storeLocation ?? ''),
           ),
@@ -282,7 +310,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             leading: AppNetworkImage(o.storeLogo, width: 40, height: 40, radius: 20, icon: Icons.storefront_rounded),
             title: Text(o.storeName ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text('Ordered ${formatDateTime(o.createdAt)}'),
-            trailing: o.storePhone == null ? null : IconButton(onPressed: () => _call(o.storePhone), icon: const Icon(Icons.call_outlined, color: AppColors.primary)),
+            trailing: o.storePhone == null ? null : IconButton(onPressed: () => _call(o.storePhone), icon: Icon(Icons.call_outlined, color: AppColors.primary)),
           ),
         ]),
       );
@@ -295,12 +323,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${i.quantity}×', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent)),
+                  Text('${i.quantity}×', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.accent)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(i.name),
-                      if (i.note != null) Text(i.note!, style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+                      if (i.note != null) Text(i.note!, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                     ]),
                   ),
                   Text(money(i.lineTotal)),
@@ -313,8 +341,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             const SizedBox(height: 6),
             _line('Payment', '${o.paymentMethodLabel}${o.isTestPayment ? ' (TEST)' : ''} · ${o.paymentStatusLabel.isNotEmpty ? o.paymentStatusLabel : o.paymentStatus}'),
             if (o.paymentStatus == 'refund_pending')
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
                 child: Text('This order was cancelled after you paid. RUPP Eat will refund the money to your account.',
                     style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
               ),
@@ -355,7 +383,7 @@ class _CancelDialogState extends State<_CancelDialog> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep order')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger, minimumSize: const Size(100, 42)),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerSolid, minimumSize: const Size(100, 42)),
             onPressed: () => Navigator.pop(context, _reason),
             child: const Text('Cancel order'),
           ),
